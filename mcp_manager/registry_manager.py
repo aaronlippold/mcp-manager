@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from platformdirs import user_config_dir
+
 try:
     import requests
 
@@ -18,7 +20,9 @@ class RegistryManager:
     """Manage multiple MCP server registries."""
 
     def __init__(self):
-        self.config_file = Path.home() / ".mcp_manager_registries.json"
+        config_dir = Path(user_config_dir("mcp-manager", appauthor=False))
+        config_dir.mkdir(parents=True, exist_ok=True)
+        self.config_file = config_dir / "registries.json"
         self.registries = self.load_registries()
 
     def load_registries(self) -> Dict[str, Dict]:

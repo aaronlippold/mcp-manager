@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Dict, Optional
 
+from platformdirs import user_config_dir
+
 from .server_registry import get_config_path
 
 # Organization patterns we support
@@ -260,12 +262,14 @@ class SetupHelper:
 
     def save_preference(self, pattern_name: str):
         """
-        Save user's preferred organization pattern.
+        Save user's preferred organization pattern using platformdirs.
 
         Args:
             pattern_name: Pattern user chose
         """
-        preference_file = Path.home() / ".mcp_manager_pattern_preference"
+        config_dir = Path(user_config_dir("mcp-manager", appauthor=False))
+        config_dir.mkdir(parents=True, exist_ok=True)
+        preference_file = config_dir / "pattern_preference.json"
 
         with open(preference_file, "w") as f:
             json.dump(
@@ -280,7 +284,8 @@ class SetupHelper:
 
     def get_saved_preference(self) -> Optional[str]:
         """Load user's saved pattern preference."""
-        preference_file = Path.home() / ".mcp_manager_pattern_preference"
+        config_dir = Path(user_config_dir("mcp-manager", appauthor=False))
+        preference_file = config_dir / "pattern_preference.json"
 
         if not preference_file.exists():
             return None
