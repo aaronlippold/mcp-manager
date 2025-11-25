@@ -1,7 +1,6 @@
 """Tests for user configuration module."""
 
 import json
-from pathlib import Path
 from unittest.mock import mock_open, patch
 
 import pytest
@@ -17,11 +16,12 @@ def mock_config_dir(tmp_path):
 
 def test_user_config_init_creates_defaults():
     """Test UserConfig creates default config on first run."""
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test-config"), \
-         patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open()) as mock_file:
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open()) as mock_file,
+    ):
         config = UserConfig()
 
         assert config.config["default_client"] == "claude-code"
@@ -37,11 +37,12 @@ def test_user_config_load_existing():
         "project_locations": ["/home/user/projects"],
     }
 
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test-config"), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open(read_data=json.dumps(existing_config))):
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open(read_data=json.dumps(existing_config))),
+    ):
         config = UserConfig()
 
         assert config.config["default_client"] == "cursor"
@@ -50,11 +51,12 @@ def test_user_config_load_existing():
 
 def test_add_project_location():
     """Test adding project location."""
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test-config"), \
-         patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open()) as mock_file:
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open()) as mock_file,
+    ):
         config = UserConfig()
         config.add_project_location("~/github/my-org")
 
@@ -65,11 +67,12 @@ def test_add_project_location():
 
 def test_add_duplicate_location():
     """Test adding duplicate location is ignored."""
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test-config"), \
-         patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open()):
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open()),
+    ):
         config = UserConfig()
         config.add_project_location("/projects/test")
         initial_count = len(config.config["project_locations"])
@@ -86,11 +89,12 @@ def test_remove_project_location():
         "project_locations": ["/projects/test1", "/projects/test2"],
     }
 
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test-config"), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open(read_data=json.dumps(existing_config))):
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open(read_data=json.dumps(existing_config))),
+    ):
         config = UserConfig()
         result = config.remove_project_location("/projects/test1")
 
@@ -101,11 +105,12 @@ def test_remove_project_location():
 
 def test_remove_nonexistent_location():
     """Test removing location that doesn't exist."""
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test-config"), \
-         patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open()):
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open()),
+    ):
         config = UserConfig()
         result = config.remove_project_location("/nonexistent")
 
@@ -114,11 +119,12 @@ def test_remove_nonexistent_location():
 
 def test_set_project_type_defaults():
     """Test setting project type defaults."""
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test-config"), \
-         patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open()):
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open()),
+    ):
         config = UserConfig()
         config.set_project_type_defaults("nuxt", ["nuxt-mcp", "playwright-mcp", "github"])
 
@@ -131,11 +137,12 @@ def test_set_project_type_defaults():
 
 def test_get_project_type_defaults():
     """Test getting project type defaults."""
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test-config"), \
-         patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open()):
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open()),
+    ):
         config = UserConfig()
         defaults = config.get_project_type_defaults("python")
 
@@ -146,11 +153,12 @@ def test_get_project_type_defaults():
 
 def test_get_project_type_defaults_unknown():
     """Test getting defaults for unknown project type."""
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test-config"), \
-         patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open()):
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open()),
+    ):
         config = UserConfig()
         defaults = config.get_project_type_defaults("unknown")
 
@@ -159,11 +167,12 @@ def test_get_project_type_defaults_unknown():
 
 def test_set_default_client():
     """Test setting default client."""
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test-config"), \
-         patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open()):
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open()),
+    ):
         config = UserConfig()
         config.set_default_client("cursor")
 
@@ -172,11 +181,12 @@ def test_set_default_client():
 
 def test_set_preferred_pattern():
     """Test setting preferred pattern."""
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test-config"), \
-         patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open()):
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open()),
+    ):
         config = UserConfig()
         config.set_preferred_pattern("global_only")
 
@@ -185,11 +195,12 @@ def test_set_preferred_pattern():
 
 def test_get_global_servers_for_client():
     """Test getting global server recommendations for client."""
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test-config"), \
-         patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open()):
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open()),
+    ):
         config = UserConfig()
         servers = config.get_global_servers_for_client("claude-code")
 
@@ -199,11 +210,12 @@ def test_get_global_servers_for_client():
 
 def test_config_file_location():
     """Test config is stored in platformdirs location."""
-    with patch("mcp_manager.user_config.user_config_dir", return_value="/custom/config/dir"), \
-         patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open()):
-
+    with (
+        patch("mcp_manager.user_config.user_config_dir", return_value="/custom/config/dir"),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open()),
+    ):
         config = UserConfig()
 
         assert str(config.config_file) == "/custom/config/dir/config.json"

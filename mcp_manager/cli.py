@@ -14,6 +14,7 @@ from . import __version__
 from .dependency_checker import check_dependencies
 from .health_checker import HealthChecker
 from .project_config import detect_project_type, get_template_for_project_type
+from .project_scanner import ProjectScanner
 from .registry_manager import RegistryManager
 from .server_registry import (
     get_config_path,
@@ -875,6 +876,140 @@ def user_config_get_defaults(project_type: str):
             console.print(f"  • {server}")
     else:
         console.print(f"[yellow]No defaults configured for:[/yellow] {project_type}")
+
+
+@app.command()
+def scan(
+    directory: Optional[str] = typer.Option(
+        None, "--directory", "-d", help="Directory to scan (uses configured locations if not specified)"
+    ),
+    recursive: bool = typer.Option(True, "--recursive/--no-recursive", help="Scan subdirectories"),
+):
+    """
+    Scan for projects and analyze their MCP configurations.
+    """
+    scanner = ProjectScanner()
+
+    if directory:
+        scan_path = Path(directory).expanduser().resolve()
+        if not scan_path.exists():
+            console.print(f"[red]Directory not found:[/red] {directory}")
+            raise typer.Exit(code=1)
+
+        console.print(f"[bold]Scanning {scan_path}...[/bold]\n")
+        projects = scanner.scan_directory(scan_path, recursive=recursive)
+    else:
+        locations = scanner.user_config.get_project_locations()
+        if not locations:
+            console.print("[yellow]No project locations configured.[/yellow]")
+            console.print("Add locations with: mcp-manager user-config add-location <path>")
+            raise typer.Exit(code=1)
+
+        console.print(f"[bold]Scanning {len(locations)} configured location(s)...[/bold]\n")
+        projects = scanner.scan_all_locations(recursive=recursive)
+
+    # Analyze
+    analysis = scanner.analyze_projects(projects)
+
+    # Display results
+    console.print(f"[bold]Found {analysis['total_projects']} project(s)[/bold]\n")
+
+    # By type
+    console.print("[bold]Projects by type:[/bold]")
+    for ptype, plist in analysis["by_type"].items():
+        console.print(f"  [cyan]{ptype}:[/cyan] {len(plist)} project(s)")
+
+    console.print("\n[bold]MCP Configuration:[/bold]")
+    console.print(f"  With .mcp.json: {analysis['with_mcp_config']}")
+    console.print(f"  Without .mcp.json: {analysis['without_mcp_config']}")
+
+    # Show projects missing recommended servers
+    if analysis["missing_recommended_servers"]:
+        console.print("\n[bold yellow]Projects that could use MCP setup:[/bold yellow]")
+        for item in analysis["missing_recommended_servers"][:10]:  # Show first 10
+            console.print(f"  • {item['project']} ({item['type']})")
+
+        if len(analysis["missing_recommended_servers"]) > 10:
+            remaining = len(analysis["missing_recommended_servers"]) - 10
+            console.print(f"  [dim]... and {remaining} more[/dim]")
+
+        console.print("\nRun 'mcp-manager apply-defaults' to set up these projects.")
+
+
+@app.command()
+def apply_defaults(
+    project_type: Optional[str] = typer.Option(
+        None, "--project-type", help="Apply to specific project type only"
+    ),
+    dry_run: bool = typer.Option(
+        True, "--dry-run/--execute", help="Show what would happen (default: dry-run)"
+    ),
+):
+    """
+    Apply default MCP configurations to projects.
+
+    By default runs in dry-run mode. Use --execute to actually create .mcp.json files.
+    """
+    scanner = ProjectScanner()
+    projects_to_setup = scanner.get_projects_needing_setup(project_type=project_type)
+
+    if not projects_to_setup:
+        console.print("[green]✓ All projects already have MCP configuration![/green]")
+        return
+
+    console.print(f"[bold]Found {len(projects_to_setup)} project(s) to configure:[/bold]\n")
+
+    # Group by type
+    by_type = {}
+    for project in projects_to_setup:
+        if project.project_type not in by_type:
+            by_type[project.project_type] = []
+        by_type[project.project_type].append(project)
+
+    # Show what will be done
+    for ptype, plist in by_type.items():
+        defaults = scanner.user_config.get_project_type_defaults(ptype)
+        console.print(f"[bold cyan]{ptype}[/bold cyan] ({len(plist)} project(s)):")
+        console.print(f"  Default servers: {', '.join(defaults)}")
+        console.print("  Projects:")
+        for proj in plist[:5]:
+            console.print(f"    • {proj.path}")
+        if len(plist) > 5:
+            console.print(f"    [dim]... and {len(plist) - 5} more[/dim]")
+        console.print()
+
+    if dry_run:
+        console.print("[yellow]DRY RUN - No changes made[/yellow]")
+        console.print("Use --execute to actually create .mcp.json files")
+        return
+
+    # Execute - create .mcp.json files
+    console.print("[bold]Creating .mcp.json files...[/bold]\n")
+
+    success_count = 0
+    for project in projects_to_setup:
+        try:
+            defaults = scanner.user_config.get_project_type_defaults(project.project_type)
+            config = {"mcpServers": {}}
+
+            # Add each default server
+            for server_name in defaults:
+                server_config = get_mcp_config(server_name)
+                if server_config:
+                    config["mcpServers"][server_name] = server_config
+
+            # Write .mcp.json
+            mcp_file = project.path / ".mcp.json"
+            with open(mcp_file, "w") as f:
+                json.dump(config, f, indent=2)
+
+            console.print(f"[green]✓[/green] {project.path}")
+            success_count += 1
+
+        except Exception as e:
+            console.print(f"[red]✗[/red] {project.path}: {str(e)}")
+
+    console.print(f"\n[bold]Created {success_count}/{len(projects_to_setup)} .mcp.json files[/bold]")
 
 
 def main():
