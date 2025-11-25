@@ -118,12 +118,13 @@ class SetupHelper:
         total = analysis["total_servers"]
         has_project = analysis["has_project_config"]
 
-        if total <= 3 and has_project:
-            return "recommended"  # Likely using our recommended pattern
-        elif total == 0 and has_project:
+        # Check most specific patterns first
+        if total == 0 and has_project:
             return "project_only"
         elif total > 0 and not has_project:
             return "global_only"
+        elif total <= 3 and has_project:
+            return "recommended"  # Minimal global + project
         else:
             return "custom"  # Mixed or unclear
 
