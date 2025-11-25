@@ -18,6 +18,7 @@ from .server_registry import (
     get_server_info,
     search_servers,
 )
+from .validator import ConfigValidator
 
 app = typer.Typer()
 config_app = typer.Typer()
@@ -266,6 +267,62 @@ def list(client: Optional[ClientType] = client_option):
         table.add_row(server["name"], server["description"], server["maintainer"])
 
     console.print(table)
+
+
+@app.command()
+def validate(client: Optional[ClientType] = client_option):
+    """
+    Validate MCP configuration and detect potential issues.
+    """
+    console.print(f"[bold]Validating {client.value} configuration...[/bold]\n")
+
+    validator = ConfigValidator(client.value)
+    result = validator.validate()
+
+    # Display config file info
+    config_path = get_config_path(client.value)
+    console.print(f"[bold cyan]Config File:[/bold cyan] {config_path}")
+    console.print(f"[bold cyan]Exists:[/bold cyan] {config_path.exists()}\n")
+
+    # Display info messages
+    if result.info:
+        for info in result.info:
+            console.print(f"[blue]ℹ[/blue] {info['message']}")
+        console.print()
+
+    # Display warnings
+    if result.warnings:
+        console.print("[bold yellow]⚠ Warnings:[/bold yellow]")
+        for warning in result.warnings:
+            server = f" [{warning['server']}]" if warning.get('server') else ""
+            console.print(f"  [yellow]•[/yellow]{server} {warning['message']}")
+            if warning.get('recommendation'):
+                console.print(f"    [dim]→ {warning['recommendation']}[/dim]")
+        console.print()
+
+    # Display errors
+    if result.errors:
+        console.print("[bold red]✗ Errors:[/bold red]")
+        for error in result.errors:
+            server = f" [{error['server']}]" if error.get('server') else ""
+            console.print(f"  [red]•[/red]{server} {error['message']}")
+            if error.get('fix'):
+                console.print(f"    [dim]→ Fix: {error['fix']}[/dim]")
+        console.print()
+
+    # Summary
+    summary_panel = Panel(
+        f"Servers checked: {result.servers_checked}\n"
+        f"Warnings: {len(result.warnings)}\n"
+        f"Errors: {len(result.errors)}\n"
+        f"Status: [{'green]✓ HEALTHY' if result.is_healthy else 'red]✗ ISSUES FOUND'}[/]",
+        title="Validation Summary",
+        border_style="green" if result.is_healthy else "red"
+    )
+    console.print(summary_panel)
+
+    if not result.is_healthy:
+        raise typer.Exit(code=1)
 
 
 def main():
