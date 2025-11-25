@@ -281,6 +281,38 @@ def get_mcp_config(server_name: str) -> Optional[Dict]:
     return server_info.mcp_config.model_dump(exclude_none=True)
 
 
+def get_ssl_env_vars() -> Dict[str, str]:
+    """
+    Get SSL certificate environment variables for corporate proxy support.
+
+    Returns dict of SSL-related env vars to pass to MCP servers.
+    This ensures servers work behind GlobalProtect, Zscaler, etc.
+
+    Checks:
+    - SSL_CERT_FILE (OpenSSL standard)
+    - REQUESTS_CA_BUNDLE (Python requests)
+    - CURL_CA_BUNDLE (curl standard)
+    - NODE_EXTRA_CA_CERTS (Node.js)
+
+    Returns:
+        Dict of SSL env vars to inject into server config
+    """
+    ssl_env = {}
+
+    # Check for corporate certificate bundles
+    for env_var in ["SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE"]:
+        value = os.environ.get(env_var)
+        if value and os.path.exists(value):
+            ssl_env[env_var] = value
+
+    # Add NODE_EXTRA_CA_CERTS for Node.js servers (npx)
+    # Node.js doesn't use SSL_CERT_FILE, needs NODE_EXTRA_CA_CERTS
+    if os.environ.get("SSL_CERT_FILE") and os.path.exists(os.environ["SSL_CERT_FILE"]):
+        ssl_env["NODE_EXTRA_CA_CERTS"] = os.environ["SSL_CERT_FILE"]
+
+    return ssl_env
+
+
 def get_config_path(client: str = "claude-desktop") -> Path:
     """
     Get the config file path for the specified client.

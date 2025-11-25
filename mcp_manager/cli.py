@@ -16,6 +16,7 @@ from .server_registry import (
     get_installed_servers,
     get_mcp_config,
     get_server_info,
+    get_ssl_env_vars,
     search_servers,
 )
 from .validator import ConfigValidator
@@ -138,6 +139,28 @@ def install(
                 key: value.replace("<YOUR_TOKEN>", user_input) if isinstance(value, str) else value
                 for key, value in mcp_config["env"].items()
             }
+
+    # Inject SSL certificate environment variables for corporate proxy support
+    ssl_env = get_ssl_env_vars()
+    if ssl_env:
+        if "env" not in mcp_config:
+            mcp_config["env"] = {}
+        # Merge SSL env vars (don't overwrite user-provided values)
+        for key, value in ssl_env.items():
+            if key not in mcp_config["env"]:
+                mcp_config["env"][key] = value
+
+        # For Docker containers, add -e flags for SSL env vars
+        if mcp_config.get("command") == "docker":
+            args = mcp_config.get("args", [])
+            # Add -e flags before the image name
+            for key in ssl_env.keys():
+                if "-e" not in args or key not in args:
+                    # Find position to insert (before image name, after other flags)
+                    insert_pos = len(args) - 1  # Before last arg (image name)
+                    args.insert(insert_pos, "-e")
+                    args.insert(insert_pos + 1, key)
+            mcp_config["args"] = args
 
     config_file = get_config_path(client)
     if not config_file.exists():
