@@ -316,6 +316,15 @@ def get_ssl_env_vars() -> Dict[str, str]:
 def get_config_path(client: str = "claude-desktop") -> Path:
     """
     Get the config file path for the specified client.
+
+    Supported clients:
+    - claude-desktop: Claude Desktop app
+    - claude-code: Claude Code TUI
+    - cursor: Cursor IDE
+    - codex: OpenAI Codex CLI/VS Code
+    - cline: Cline VS Code extension
+    - continue: Continue VS Code extension
+    - vscode: VS Code with Copilot (user settings)
     """
     # Check for custom path
     custom_path_file = Path(os.path.expanduser(f"~/.mcp_manager_{client}_config"))
@@ -324,14 +333,18 @@ def get_config_path(client: str = "claude-desktop") -> Path:
             return Path(f.read().strip())
 
     # Return default path based on client
-    if client == "cursor":
-        return Path(os.path.expanduser("~/.cursor/mcp.json"))
-    elif client == "claude-code":
-        return Path(os.path.expanduser("~/.claude.json"))
-    else:  # claude-desktop is default
-        return Path(
-            os.path.expanduser("~/Library/Application Support/Claude/claude_desktop_config.json")
-        )
+    client_paths = {
+        "cursor": "~/.cursor/mcp.json",
+        "claude-code": "~/.claude.json",
+        "claude-desktop": "~/Library/Application Support/Claude/claude_desktop_config.json",
+        "codex": "~/.codex/config.toml",
+        "cline": "~/Documents/Cline/MCP/mcp.json",
+        "continue": "~/.continue/config.json",
+        "vscode": "~/Library/Application Support/Code/User/settings.json",
+    }
+
+    path = client_paths.get(client, client_paths["claude-desktop"])
+    return Path(os.path.expanduser(path))
 
 
 def get_installed_servers(client: str = "claude-desktop") -> List[Dict[str, Union[str, Dict]]]:

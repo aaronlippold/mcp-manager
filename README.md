@@ -68,10 +68,13 @@ A CLI tool that makes MCP server management across Claude Desktop, Cursor, and m
 
 ## 👥 Supported MCP Clients
 
-Currently supports:
-- ✅ Claude Desktop (default client)
-- ✅ Cursor
-- ✅ Claude Code
+- ✅ **Claude Desktop** - Official Claude desktop application
+- ✅ **Claude Code** - Claude Code TUI/CLI
+- ✅ **Cursor** - Cursor IDE
+- ✅ **Codex** - OpenAI Codex CLI and VS Code extension
+- ✅ **Cline** - Cline VS Code extension
+- ✅ **Continue** - Continue VS Code extension
+- ✅ **VS Code** - Visual Studio Code with Copilot
 
 ## 🎯 Features
 

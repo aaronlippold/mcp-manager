@@ -41,14 +41,26 @@ def show_version():
     console.print(f"mcp-manager version {__version__}")
 
 
+# Supported MCP clients
+SUPPORTED_CLIENTS = [
+    "claude-desktop",
+    "claude-code",
+    "cursor",
+    "codex",
+    "cline",
+    "continue",
+    "vscode",
+]
+
+# Kept for backward compatibility but not used in type hints (typer 0.14 incompatibility)
 class ClientType(str, Enum):
     CURSOR = "cursor"
     CLAUDE_DESKTOP = "claude-desktop"
     CLAUDE_CODE = "claude-code"
-
-
-# Removed module-level client_option due to typer 0.15.x compatibility issues
-# Define options inline in each command instead
+    CODEX = "codex"
+    CLINE = "cline"
+    CONTINUE = "continue"
+    VSCODE = "vscode"
 
 
 @app.command()
