@@ -24,13 +24,16 @@ from .server_registry import (
     search_servers,
 )
 from .setup_helper import ORGANIZATION_PATTERNS, SetupHelper
+from .user_config import UserConfig
 from .validator import ConfigValidator
 
 app = typer.Typer()
 config_app = typer.Typer()
 registry_app = typer.Typer()
+user_config_app = typer.Typer()
 app.add_typer(config_app, name="config", help="Manage client configuration")
 app.add_typer(registry_app, name="registry", help="Manage MCP server registries")
+app.add_typer(user_config_app, name="user-config", help="Manage user preferences and defaults")
 
 console = Console()
 
@@ -475,6 +478,9 @@ def validate(
 def init(
     template: Optional[str] = typer.Option(None, help="Template: python, web, node, minimal"),
     force: bool = typer.Option(False, "--force", "-f", help="Overwrite existing .mcp.json"),
+    use_defaults: bool = typer.Option(
+        True, "--use-defaults/--no-defaults", help="Use user-configured defaults for project type"
+    ),
 ):
     """
     Initialize project-specific MCP configuration (.mcp.json).
@@ -495,8 +501,24 @@ def init(
         project_type = detect_project_type()
         console.print(f"Detected project type: [cyan]{project_type}[/cyan]")
 
-    # Get template config
-    config = get_template_for_project_type(project_type)
+    # Get config - use user defaults if enabled
+    if use_defaults:
+        user_config = UserConfig()
+        default_servers = user_config.get_project_type_defaults(project_type)
+
+        if default_servers:
+            console.print(f"[dim]Using your configured defaults for {project_type}[/dim]")
+            config = {"mcpServers": {}}
+            for server_name in default_servers:
+                server_config = get_mcp_config(server_name)
+                if server_config:
+                    config["mcpServers"][server_name] = server_config
+        else:
+            # Fall back to template
+            config = get_template_for_project_type(project_type)
+    else:
+        # Just use template
+        config = get_template_for_project_type(project_type)
 
     # Write .mcp.json
     with open(mcp_file, "w") as f:
@@ -644,9 +666,7 @@ def registry_remove(name: str):
 @app.command()
 def setup(
     project_dir: Optional[str] = typer.Option(
-        None,
-        "--project-dir",
-        help="Project directory to analyze (default: current directory)"
+        None, "--project-dir", help="Project directory to analyze (default: current directory)"
     ),
     client: str = typer.Option(
         "claude-desktop", "--client", help="Client type (cursor, claude-desktop, or claude-code)"
@@ -669,6 +689,7 @@ def setup(
             console.print(f"[red]Directory not found:[/red] {project_dir}")
             return
         import os
+
         os.chdir(project_path)
         console.print(f"[dim]Analyzing project: {project_path}[/dim]\n")
 
@@ -718,11 +739,12 @@ def setup(
         current_match = best_match[1]["match_score"]
 
         if current_match >= 80:
+            pattern_name = best_match[0]
             console.print(
-                f"[green]✓ Your setup is {current_match}% aligned with '{best_match[0]}' pattern![/green]"
+                f"[green]✓ Your setup is {current_match}% aligned with '{pattern_name}' pattern![/green]"
             )
             console.print("No migration needed.\n")
-            helper.save_preference(best_match[0])
+            helper.save_preference(pattern_name)
             return
 
         console.print("[bold cyan]Step 3:[/bold cyan] Would you like to see migration options?\n")
@@ -776,7 +798,83 @@ def setup(
         # Restore original directory
         if project_dir:
             import os
+
             os.chdir(original_dir)
+
+
+@user_config_app.command("show")
+def user_config_show():
+    """Show current user configuration."""
+    config = UserConfig()
+
+    console.print("[bold]User Configuration[/bold]\n")
+    console.print(f"[bold cyan]Config file:[/bold cyan] {config.config_file}")
+    console.print(f"[bold cyan]Default client:[/bold cyan] {config.get_default_client()}")
+    console.print(f"[bold cyan]Preferred pattern:[/bold cyan] {config.get_preferred_pattern()}\n")
+
+    # Project locations
+    locations = config.get_project_locations()
+    if locations:
+        console.print("[bold]Project Locations:[/bold]")
+        for loc in locations:
+            console.print(f"  • {loc}")
+        console.print()
+
+    # Project type defaults
+    console.print("[bold]Project Type Defaults:[/bold]")
+    for ptype, servers in config.config.get("project_type_defaults", {}).items():
+        if servers:
+            console.print(f"  [cyan]{ptype}:[/cyan] {', '.join(servers)}")
+
+
+@user_config_app.command("add-location")
+def user_config_add_location(path: str):
+    """Add a project location to scan for MCP configs."""
+    config = UserConfig()
+    config.add_project_location(path)
+
+    expanded = Path(path).expanduser().resolve()
+    console.print(f"[green]✓[/green] Added project location: {expanded}")
+
+
+@user_config_app.command("remove-location")
+def user_config_remove_location(path: str):
+    """Remove a project location."""
+    config = UserConfig()
+
+    if config.remove_project_location(path):
+        console.print(f"[green]✓[/green] Removed project location: {path}")
+    else:
+        console.print(f"[yellow]Location not found:[/yellow] {path}")
+        raise typer.Exit(code=1)
+
+
+@user_config_app.command("set-defaults")
+def user_config_set_defaults(
+    project_type: str,
+    servers: List[str],
+):
+    """Set default MCP servers for a project type."""
+    config = UserConfig()
+    config.set_project_type_defaults(project_type, servers)
+
+    console.print(f"[green]✓[/green] Set defaults for [cyan]{project_type}[/cyan]:")
+    for server in servers:
+        console.print(f"  • {server}")
+
+
+@user_config_app.command("get-defaults")
+def user_config_get_defaults(project_type: str):
+    """Get default MCP servers for a project type."""
+    config = UserConfig()
+    servers = config.get_project_type_defaults(project_type)
+
+    if servers:
+        console.print(f"[bold]Defaults for {project_type}:[/bold]")
+        for server in servers:
+            console.print(f"  • {server}")
+    else:
+        console.print(f"[yellow]No defaults configured for:[/yellow] {project_type}")
 
 
 def main():

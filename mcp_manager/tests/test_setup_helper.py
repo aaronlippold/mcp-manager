@@ -20,7 +20,10 @@ def mock_recommended_config():
     """Mock config following recommended pattern."""
     return {
         "mcpServers": {
-            "github": {"command": "docker", "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"]},
+            "github": {
+                "command": "docker",
+                "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"],
+            },
             "brave-search": {"command": "docker", "args": ["run", "-i", "--rm", "mcp/brave-search"]},
         }
     }
@@ -63,9 +66,10 @@ def test_setup_helper_init(mock_config_path):
 
 def test_analyze_no_config(mock_config_path):
     """Test analysis when config doesn't exist."""
-    with patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path), \
-         patch("pathlib.Path.exists", return_value=False):
-
+    with (
+        patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path),
+        patch("pathlib.Path.exists", return_value=False),
+    ):
         helper = SetupHelper()
         analysis = helper.analyze_current_config()
 
@@ -75,11 +79,12 @@ def test_analyze_no_config(mock_config_path):
 
 def test_analyze_recommended_pattern(mock_config_path, mock_recommended_config):
     """Test analysis of recommended pattern."""
-    with patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mock_recommended_config))), \
-         patch("mcp_manager.project_config.has_project_config", return_value=True):
-
+    with (
+        patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(mock_recommended_config))),
+        patch("mcp_manager.project_config.has_project_config", return_value=True),
+    ):
         helper = SetupHelper()
         analysis = helper.analyze_current_config()
 
@@ -92,11 +97,12 @@ def test_analyze_recommended_pattern(mock_config_path, mock_recommended_config):
 
 def test_analyze_messy_config(mock_config_path, mock_messy_config):
     """Test analysis of messy config with many npx servers."""
-    with patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mock_messy_config))), \
-         patch("mcp_manager.project_config.has_project_config", return_value=False):
-
+    with (
+        patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(mock_messy_config))),
+        patch("mcp_manager.project_config.has_project_config", return_value=False),
+    ):
         helper = SetupHelper()
         analysis = helper.analyze_current_config()
 
@@ -144,11 +150,12 @@ def test_detect_pattern_project_only():
 
 def test_calculate_pattern_match_perfect(mock_config_path, mock_recommended_config):
     """Test pattern match calculation for perfect alignment."""
-    with patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mock_recommended_config))), \
-         patch("mcp_manager.project_config.has_project_config", return_value=True):
-
+    with (
+        patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(mock_recommended_config))),
+        patch("mcp_manager.project_config.has_project_config", return_value=True),
+    ):
         helper = SetupHelper()
         match = helper.calculate_pattern_match("recommended")
 
@@ -158,11 +165,12 @@ def test_calculate_pattern_match_perfect(mock_config_path, mock_recommended_conf
 
 def test_calculate_pattern_match_with_issues(mock_config_path, mock_messy_config):
     """Test pattern match calculation with issues."""
-    with patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mock_messy_config))), \
-         patch("mcp_manager.project_config.has_project_config", return_value=False):
-
+    with (
+        patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(mock_messy_config))),
+        patch("mcp_manager.project_config.has_project_config", return_value=False),
+    ):
         helper = SetupHelper()
         match = helper.calculate_pattern_match("recommended")
 
@@ -173,11 +181,12 @@ def test_calculate_pattern_match_with_issues(mock_config_path, mock_messy_config
 
 def test_get_migration_preview_recommended(mock_config_path, mock_messy_config):
     """Test migration preview for recommended pattern."""
-    with patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mock_messy_config))), \
-         patch("mcp_manager.project_config.has_project_config", return_value=False):
-
+    with (
+        patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(mock_messy_config))),
+        patch("mcp_manager.project_config.has_project_config", return_value=False),
+    ):
         helper = SetupHelper()
         preview = helper.get_migration_preview("recommended")
 
@@ -191,12 +200,12 @@ def test_get_migration_preview_recommended(mock_config_path, mock_messy_config):
 
 def test_save_and_load_preference(mock_config_path):
     """Test saving and loading user preference."""
-    preference_file = Path.home() / ".mcp_manager_pattern_preference"
-
-    with patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path), \
-         patch("builtins.open", mock_open()) as mock_file, \
-         patch("pathlib.Path.exists", return_value=False):
-
+    with (
+        patch("mcp_manager.setup_helper.get_config_path", return_value=mock_config_path),
+        patch("builtins.open", mock_open()) as mock_file,
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+    ):
         helper = SetupHelper()
         helper.save_preference("recommended")
 
@@ -209,9 +218,10 @@ def test_get_saved_preference_exists():
     """Test loading existing preference."""
     preference_data = {"pattern": "global_only", "client": "claude-code"}
 
-    with patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(preference_data))):
-
+    with (
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(preference_data))),
+    ):
         helper = SetupHelper()
         pref = helper.get_saved_preference()
 
