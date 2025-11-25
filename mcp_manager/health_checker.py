@@ -6,7 +6,6 @@ import subprocess
 import time
 from typing import Dict, List, Tuple
 
-from .dependency_checker import check_dependencies
 from .server_registry import get_config_path
 
 
@@ -53,13 +52,7 @@ class HealthChecker:
         Returns:
             Health check result dict
         """
-        result = {
-            "name": name,
-            "status": "unknown",
-            "checks": [],
-            "startup_time": None,
-            "error": None
-        }
+        result = {"name": name, "status": "unknown", "checks": [], "startup_time": None, "error": None}
 
         command = config.get("command")
         args = config.get("args", [])
@@ -98,6 +91,7 @@ class HealthChecker:
         """Check if runtime is available."""
         if command == "docker":
             from .dependency_checker import check_docker
+
             installed, missing = check_docker()
             if not installed:
                 return False, f"Missing: {', '.join(missing)}"
@@ -105,6 +99,7 @@ class HealthChecker:
 
         elif command == "npx":
             from .dependency_checker import check_nodejs_npm
+
             installed, missing = check_nodejs_npm()
             if not installed:
                 return False, f"Missing: {', '.join(missing)}"
@@ -112,6 +107,7 @@ class HealthChecker:
 
         elif command == "uvx":
             from .dependency_checker import check_uv
+
             installed, missing = check_uv()
             if not installed:
                 return False, f"Missing: {', '.join(missing)}"
@@ -119,6 +115,7 @@ class HealthChecker:
 
         elif command == "uv":
             from .dependency_checker import check_uv
+
             installed, missing = check_uv()
             if not installed:
                 return False, f"Missing: {', '.join(missing)}"
@@ -142,16 +139,18 @@ class HealthChecker:
         Raises:
             Exception if server fails to respond
         """
-        init_msg = json.dumps({
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "initialize",
-            "params": {
-                "protocolVersion": "2024-11-05",
-                "capabilities": {},
-                "clientInfo": {"name": "mcp-manager-health", "version": "1.0"}
+        init_msg = json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2024-11-05",
+                    "capabilities": {},
+                    "clientInfo": {"name": "mcp-manager-health", "version": "1.0"},
+                },
             }
-        })
+        )
 
         # Merge env vars
         env = {**os.environ, **env_config}
@@ -160,14 +159,10 @@ class HealthChecker:
 
         try:
             result = subprocess.run(
-                [command] + args,
-                input=init_msg.encode(),
-                capture_output=True,
-                timeout=10,
-                env=env
+                [command] + args, input=init_msg.encode(), capture_output=True, timeout=10, env=env
             )
-        except subprocess.TimeoutExpired:
-            raise Exception("Server timeout after 10s")
+        except subprocess.TimeoutExpired as e:
+            raise Exception("Server timeout after 10s") from e
 
         elapsed = int((time.time() - start) * 1000)
 
@@ -182,6 +177,6 @@ class HealthChecker:
                 raise Exception("No 'result' in response")
         except json.JSONDecodeError as e:
             stdout_preview = result.stdout.decode()[:100] if result.stdout else ""
-            raise Exception(f"Invalid JSON: {stdout_preview}")
+            raise Exception(f"Invalid JSON: {stdout_preview}") from e
 
         return elapsed

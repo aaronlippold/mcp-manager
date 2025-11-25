@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Dict, Optional
 
 
-def detect_project_type(project_dir: Path = Path.cwd()) -> str:
+def detect_project_type(project_dir: Optional[Path] = None) -> str:
     """
     Auto-detect project type from project files.
 
@@ -15,6 +15,9 @@ def detect_project_type(project_dir: Path = Path.cwd()) -> str:
     Returns:
         Project type: "python", "node", "nuxt", "vue", "ruby", "go", or "minimal"
     """
+    if project_dir is None:
+        project_dir = Path.cwd()
+
     # Check for package.json (Node.js projects)
     package_json = project_dir / "package.json"
     if package_json.exists():
@@ -53,7 +56,7 @@ def detect_project_type(project_dir: Path = Path.cwd()) -> str:
     return "minimal"
 
 
-def get_project_config(project_dir: Path = Path.cwd()) -> Dict:
+def get_project_config(project_dir: Optional[Path] = None) -> Dict:
     """
     Load .mcp.json from project directory if exists.
 
@@ -63,6 +66,9 @@ def get_project_config(project_dir: Path = Path.cwd()) -> Dict:
     Returns:
         Project MCP config dict (empty if file doesn't exist)
     """
+    if project_dir is None:
+        project_dir = Path.cwd()
+
     mcp_file = project_dir / ".mcp.json"
 
     if mcp_file.exists():
@@ -75,7 +81,7 @@ def get_project_config(project_dir: Path = Path.cwd()) -> Dict:
     return {"mcpServers": {}}
 
 
-def has_project_config(project_dir: Path = Path.cwd()) -> bool:
+def has_project_config(project_dir: Optional[Path] = None) -> bool:
     """
     Check if project has .mcp.json file.
 
@@ -85,6 +91,9 @@ def has_project_config(project_dir: Path = Path.cwd()) -> bool:
     Returns:
         True if .mcp.json exists
     """
+    if project_dir is None:
+        project_dir = Path.cwd()
+
     return (project_dir / ".mcp.json").exists()
 
 
@@ -99,58 +108,15 @@ def get_template_for_project_type(project_type: str) -> Dict:
         Template config dict
     """
     templates = {
-        "python": {
-            "mcpServers": {
-                "playwright-mcp": {
-                    "command": "uvx",
-                    "args": ["playwright-mcp"]
-                }
-            }
-        },
-        "nuxt": {
-            "mcpServers": {
-                "playwright-mcp": {
-                    "command": "uvx",
-                    "args": ["playwright-mcp"]
-                }
-            }
-        },
-        "vue": {
-            "mcpServers": {
-                "playwright-mcp": {
-                    "command": "uvx",
-                    "args": ["playwright-mcp"]
-                }
-            }
-        },
-        "react": {
-            "mcpServers": {
-                "playwright-mcp": {
-                    "command": "uvx",
-                    "args": ["playwright-mcp"]
-                }
-            }
-        },
-        "node": {
-            "mcpServers": {
-                "playwright-mcp": {
-                    "command": "uvx",
-                    "args": ["playwright-mcp"]
-                }
-            }
-        },
-        "ruby": {
-            "mcpServers": {}
-        },
-        "go": {
-            "mcpServers": {}
-        },
-        "rust": {
-            "mcpServers": {}
-        },
-        "minimal": {
-            "mcpServers": {}
-        },
+        "python": {"mcpServers": {"playwright-mcp": {"command": "uvx", "args": ["playwright-mcp"]}}},
+        "nuxt": {"mcpServers": {"playwright-mcp": {"command": "uvx", "args": ["playwright-mcp"]}}},
+        "vue": {"mcpServers": {"playwright-mcp": {"command": "uvx", "args": ["playwright-mcp"]}}},
+        "react": {"mcpServers": {"playwright-mcp": {"command": "uvx", "args": ["playwright-mcp"]}}},
+        "node": {"mcpServers": {"playwright-mcp": {"command": "uvx", "args": ["playwright-mcp"]}}},
+        "ruby": {"mcpServers": {}},
+        "go": {"mcpServers": {}},
+        "rust": {"mcpServers": {}},
+        "minimal": {"mcpServers": {}},
     }
 
     return templates.get(project_type, templates["minimal"])
