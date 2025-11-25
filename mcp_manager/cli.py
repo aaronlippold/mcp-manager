@@ -11,6 +11,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from .dependency_checker import check_dependencies
+from .project_config import detect_project_type, get_template_for_project_type
 from .server_registry import (
     get_config_path,
     get_installed_servers,
@@ -346,6 +347,57 @@ def validate(client: Optional[ClientType] = client_option):
 
     if not result.is_healthy:
         raise typer.Exit(code=1)
+
+
+@app.command()
+def init(
+    template: Optional[str] = typer.Option(None, help="Template: python, web, node, minimal"),
+    force: bool = typer.Option(False, "--force", "-f", help="Overwrite existing .mcp.json")
+):
+    """
+    Initialize project-specific MCP configuration (.mcp.json).
+    """
+    mcp_file = Path(".mcp.json")
+
+    # Check if file already exists
+    if mcp_file.exists() and not force:
+        console.print("[yellow]⚠ .mcp.json already exists in this directory[/yellow]")
+        console.print("Use --force to overwrite")
+        raise typer.Exit(code=1)
+
+    # Detect or use specified template
+    if template:
+        project_type = template.lower()
+        console.print(f"Using template: [cyan]{project_type}[/cyan]")
+    else:
+        project_type = detect_project_type()
+        console.print(f"Detected project type: [cyan]{project_type}[/cyan]")
+
+    # Get template config
+    config = get_template_for_project_type(project_type)
+
+    # Write .mcp.json
+    with open(mcp_file, "w") as f:
+        json.dump(config, f, indent=2)
+
+    console.print(f"[green]✓[/green] Created .mcp.json")
+
+    # Show what was created
+    server_count = len(config.get("mcpServers", {}))
+    if server_count > 0:
+        console.print(f"\n[bold]Project-specific servers ({server_count}):[/bold]")
+        for name in config.get("mcpServers", {}).keys():
+            server_info = get_server_info(name)
+            desc = server_info.description if server_info else "MCP server"
+            console.print(f"  • [cyan]{name}[/cyan] - {desc}")
+    else:
+        console.print("\n[dim]No project-specific servers (will use global servers only)[/dim]")
+
+    # Show next steps
+    console.print("\n[bold]Next steps:[/bold]")
+    console.print("  1. Edit .mcp.json to customize servers")
+    console.print("  2. Restart Claude Code/Desktop to load new config")
+    console.print("  3. Optional: git add .mcp.json (to share with team)")
 
 
 def main():
