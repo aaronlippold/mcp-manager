@@ -322,9 +322,9 @@ def validate(client: Optional[ClientType] = client_option):
     if result.warnings:
         console.print("[bold yellow]⚠ Warnings:[/bold yellow]")
         for warning in result.warnings:
-            server = f" [{warning['server']}]" if warning.get('server') else ""
+            server = f" [{warning['server']}]" if warning.get("server") else ""
             console.print(f"  [yellow]•[/yellow]{server} {warning['message']}")
-            if warning.get('recommendation'):
+            if warning.get("recommendation"):
                 console.print(f"    [dim]→ {warning['recommendation']}[/dim]")
         console.print()
 
@@ -332,9 +332,9 @@ def validate(client: Optional[ClientType] = client_option):
     if result.errors:
         console.print("[bold red]✗ Errors:[/bold red]")
         for error in result.errors:
-            server = f" [{error['server']}]" if error.get('server') else ""
+            server = f" [{error['server']}]" if error.get("server") else ""
             console.print(f"  [red]•[/red]{server} {error['message']}")
-            if error.get('fix'):
+            if error.get("fix"):
                 console.print(f"    [dim]→ Fix: {error['fix']}[/dim]")
         console.print()
 
@@ -345,7 +345,7 @@ def validate(client: Optional[ClientType] = client_option):
         f"Errors: {len(result.errors)}\n"
         f"Status: [{'green]✓ HEALTHY' if result.is_healthy else 'red]✗ ISSUES FOUND'}[/]",
         title="Validation Summary",
-        border_style="green" if result.is_healthy else "red"
+        border_style="green" if result.is_healthy else "red",
     )
     console.print(summary_panel)
 
@@ -356,7 +356,7 @@ def validate(client: Optional[ClientType] = client_option):
 @app.command()
 def init(
     template: Optional[str] = typer.Option(None, help="Template: python, web, node, minimal"),
-    force: bool = typer.Option(False, "--force", "-f", help="Overwrite existing .mcp.json")
+    force: bool = typer.Option(False, "--force", "-f", help="Overwrite existing .mcp.json"),
 ):
     """
     Initialize project-specific MCP configuration (.mcp.json).
@@ -384,7 +384,7 @@ def init(
     with open(mcp_file, "w") as f:
         json.dump(config, f, indent=2)
 
-    console.print(f"[green]✓[/green] Created .mcp.json")
+    console.print("[green]✓[/green] Created .mcp.json")
 
     # Show what was created
     server_count = len(config.get("mcpServers", {}))
@@ -461,11 +461,9 @@ def health(
     errors = sum(1 for r in results if r["status"] == "error")
 
     summary = Panel(
-        f"Total: {len(results)} server(s)\n"
-        f"Healthy: {healthy}\n"
-        f"Errors: {errors}",
+        f"Total: {len(results)} server(s)\nHealthy: {healthy}\nErrors: {errors}",
         title="Health Check Summary",
-        border_style="green" if errors == 0 else "red"
+        border_style="green" if errors == 0 else "red",
     )
     console.print(summary)
 
@@ -486,12 +484,7 @@ def registry_list():
 
     for name, config in manager.registries.items():
         status = "✓ Enabled" if config.get("enabled", True) else "✗ Disabled"
-        table.add_row(
-            name,
-            config.get("type", "unknown"),
-            config.get("description", ""),
-            status
-        )
+        table.add_row(name, config.get("type", "unknown"), config.get("description", ""), status)
 
     console.print(table)
 
@@ -501,7 +494,7 @@ def registry_add(
     name: str,
     url: str,
     auth_key: Optional[str] = typer.Option(None, help="API authentication key"),
-    description: Optional[str] = typer.Option(None, help="Registry description")
+    description: Optional[str] = typer.Option(None, help="Registry description"),
 ):
     """Add a custom MCP registry."""
     manager = RegistryManager()

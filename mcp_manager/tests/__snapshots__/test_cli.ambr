@@ -39,12 +39,6 @@
   
   '''
 # ---
-# name: test_install_command_nonexisting
-  '''
-  Server not found: nonexistent
-  
-  '''
-# ---
 # name: test_search_command_no_match
   '''
   No servers found matching: nonexistent
@@ -53,12 +47,13 @@
 # ---
 # name: test_search_command_with_match
   '''
-                       Found 1 matching servers                     
-  ┏━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┓
-  ┃ Server     ┃ Description                          ┃ Maintainer ┃
-  ┡━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━┩
-  │ filesystem │ MCP server for filesystem operations │ Anthropic  │
-  └────────────┴──────────────────────────────────────┴────────────┘
+                         Found 2 matching servers                        
+  ┏━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┓
+  ┃ Server       ┃ Description                             ┃ Maintainer ┃
+  ┡━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━┩
+  │ filesystem   │ MCP server for filesystem operations    │ Anthropic  │
+  │ google-drive │ Google Drive file access and management │ MCP        │
+  └──────────────┴─────────────────────────────────────────┴────────────┘
   
   '''
 # ---

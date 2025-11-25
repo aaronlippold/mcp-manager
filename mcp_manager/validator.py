@@ -1,10 +1,8 @@
 """Configuration validation module for MCP Manager."""
 
 import json
-from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
-from .dependency_checker import check_dependencies
 from .server_registry import get_config_path, get_server_info
 
 
@@ -17,7 +15,9 @@ class ValidationResult:
         self.info: List[Dict] = []
         self.servers_checked = 0
 
-    def add_warning(self, message: str, server: Optional[str] = None, recommendation: Optional[str] = None):
+    def add_warning(
+        self, message: str, server: Optional[str] = None, recommendation: Optional[str] = None
+    ):
         """Add a warning."""
         self.warnings.append({"message": message, "server": server, "recommendation": recommendation})
 
@@ -60,7 +60,7 @@ class ConfigValidator:
         if not self.config_path.exists():
             self.result.add_error(
                 f"Config file not found: {self.config_path}",
-                fix=f"Create config file or run Claude {self.client} to initialize it"
+                fix=f"Create config file or run Claude {self.client} to initialize it",
             )
 
     def _check_valid_json(self):
@@ -68,11 +68,10 @@ class ConfigValidator:
         try:
             with open(self.config_path) as f:
                 json.load(f)
-            self.result.add_info(f"Valid JSON syntax")
+            self.result.add_info("Valid JSON syntax")
         except json.JSONDecodeError as e:
             self.result.add_error(
-                f"Invalid JSON syntax: {str(e)}",
-                fix="Fix JSON syntax errors in config file"
+                f"Invalid JSON syntax: {str(e)}", fix="Fix JSON syntax errors in config file"
             )
 
     def _check_has_mcp_servers(self):
@@ -84,7 +83,7 @@ class ConfigValidator:
             if "mcpServers" not in config:
                 self.result.add_warning(
                     "No 'mcpServers' section in config",
-                    recommendation="Add mcpServers section to use MCP servers"
+                    recommendation="Add mcpServers section to use MCP servers",
                 )
             elif not config["mcpServers"]:
                 self.result.add_info("mcpServers section exists but is empty")
@@ -108,7 +107,7 @@ class ConfigValidator:
                     self.result.add_warning(
                         f"Server '{name}' uses deprecated 'npx' runtime",
                         server=name,
-                        recommendation=alternative
+                        recommendation=alternative,
                     )
         except Exception:
             pass
@@ -150,34 +149,37 @@ class ConfigValidator:
                 # Check if runtime is available
                 if command == "docker":
                     from .dependency_checker import check_docker
+
                     installed, missing = check_docker()
                     if not installed:
                         self.result.add_error(
                             f"Docker required but not available: {', '.join(missing)}",
                             server=name,
-                            fix="Install Docker Desktop or ensure Docker daemon is running"
+                            fix="Install Docker Desktop or ensure Docker daemon is running",
                         )
                     checked_runtimes.add("docker")
 
                 elif command == "npx":
                     from .dependency_checker import check_nodejs_npm
+
                     installed, missing = check_nodejs_npm()
                     if not installed:
                         self.result.add_error(
                             f"Node.js/npm required but not available: {', '.join(missing)}",
                             server=name,
-                            fix="Install Node.js from https://nodejs.org/"
+                            fix="Install Node.js from https://nodejs.org/",
                         )
                     checked_runtimes.add("npx")
 
                 elif command == "uvx":
                     from .dependency_checker import check_uv
+
                     installed, missing = check_uv()
                     if not installed:
                         self.result.add_error(
                             f"uv/uvx required but not available: {', '.join(missing)}",
                             server=name,
-                            fix="Install uv: curl -LsSf https://astral.sh/uv/install.sh | sh"
+                            fix="Install uv: curl -LsSf https://astral.sh/uv/install.sh | sh",
                         )
                     checked_runtimes.add("uvx")
 
@@ -199,7 +201,7 @@ class ConfigValidator:
                         self.result.add_warning(
                             f"Server '{name}' has placeholder value for {key}",
                             server=name,
-                            recommendation=f"Set actual value for {key} environment variable"
+                            recommendation=f"Set actual value for {key} environment variable",
                         )
         except Exception:
             pass

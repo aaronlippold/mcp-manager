@@ -1,12 +1,12 @@
 """Integration with official MCP registry API."""
 
-import json
 import os
 from functools import lru_cache
 from typing import Dict, List, Optional
 
 try:
     import requests
+
     REQUESTS_AVAILABLE = True
 except ImportError:
     REQUESTS_AVAILABLE = False
@@ -60,11 +60,7 @@ def fetch_official_registry(limit: int = 100) -> List[Dict]:
         ca_bundle = get_ca_bundle()
         verify = ca_bundle if ca_bundle else True
 
-        response = requests.get(
-            f"{OFFICIAL_REGISTRY_URL}?limit={limit}",
-            timeout=10,
-            verify=verify
-        )
+        response = requests.get(f"{OFFICIAL_REGISTRY_URL}?limit={limit}", timeout=10, verify=verify)
         response.raise_for_status()
         data = response.json()
         return data.get("servers", [])
@@ -101,7 +97,7 @@ def parse_registry_server(server_data: Dict) -> Optional[tuple[str, MCPServer]]:
 
             if registry_type == "oci":  # Docker
                 # Extract image name from identifier (e.g., "docker.io/user/image:tag")
-                image = identifier.split(":")[ 0]  # Remove tag
+                image = identifier.split(":")[0]  # Remove tag
                 command = "docker"
                 args = ["run", "-i", "--rm", image]
                 dependencies = ["Docker"]
@@ -130,7 +126,9 @@ def parse_registry_server(server_data: Dict) -> Optional[tuple[str, MCPServer]]:
             return (
                 name,
                 MCPServer(
-                    description=description[:100] if description else "MCP server",  # Truncate long descriptions
+                    description=description[:100]
+                    if description
+                    else "MCP server",  # Truncate long descriptions
                     maintainer=maintainer.split("/")[-2] if "/" in maintainer else "Community",
                     mcp_config=MCPConfig(command=command, args=args, env=env if env else None),
                     dependencies=dependencies,

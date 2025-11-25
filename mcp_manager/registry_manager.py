@@ -1,12 +1,12 @@
 """Multi-registry support for MCP servers."""
 
 import json
-import os
 from pathlib import Path
 from typing import Dict, List, Optional
 
 try:
     import requests
+
     REQUESTS_AVAILABLE = True
 except ImportError:
     REQUESTS_AVAILABLE = False
@@ -24,17 +24,13 @@ class RegistryManager:
     def load_registries(self) -> Dict[str, Dict]:
         """Load configured registries with defaults."""
         default = {
-            "builtin": {
-                "type": "builtin",
-                "enabled": True,
-                "description": "Built-in curated servers"
-            },
+            "builtin": {"type": "builtin", "enabled": True, "description": "Built-in curated servers"},
             "official": {
                 "type": "api",
                 "url": "https://registry.modelcontextprotocol.io/v0/servers",
                 "enabled": True,
-                "description": "Official MCP registry (100+ community servers)"
-            }
+                "description": "Official MCP registry (100+ community servers)",
+            },
         }
 
         if self.config_file.exists():
@@ -66,7 +62,7 @@ class RegistryManager:
             "url": url,
             "auth_key": auth_key,
             "enabled": True,
-            "description": description or f"Custom registry: {url}"
+            "description": description or f"Custom registry: {url}",
         }
         self.save_registries()
 
@@ -86,7 +82,9 @@ class RegistryManager:
         """Get all enabled registries."""
         return {name: config for name, config in self.registries.items() if config.get("enabled", True)}
 
-    def fetch_from_registry(self, registry_name: str, search_query: str = "", limit: int = 50) -> List[Dict]:
+    def fetch_from_registry(
+        self, registry_name: str, search_query: str = "", limit: int = 50
+    ) -> List[Dict]:
         """
         Fetch servers from a specific registry.
 
@@ -103,7 +101,8 @@ class RegistryManager:
             return []
 
         if registry["type"] == "builtin":
-            from .server_registry import search_servers, MCP_SERVERS
+            from .server_registry import MCP_SERVERS, search_servers
+
             if search_query:
                 matches = search_servers(search_query)
                 return [(name, MCP_SERVERS[name]) for name in matches]
@@ -133,11 +132,7 @@ class RegistryManager:
                 params["q"] = query
 
             response = requests.get(
-                registry["url"],
-                headers=headers,
-                params=params,
-                timeout=10,
-                verify=verify
+                registry["url"], headers=headers, params=params, timeout=10, verify=verify
             )
             response.raise_for_status()
             return response.json().get("servers", [])

@@ -1,6 +1,15 @@
+[project]
+name = "mcp-manager"
+version = "0.3.0"
+description = "A CLI tool for managing Model Context Protocol (MCP) servers"
+authors = [{name = "Your Name", email = "your.email@example.com"}]
+readme = "README.md"
+license = {text = "GPL-3.0-or-later"}
+requires-python = ">=3.9"
+
 [tool.poetry]
 name = "mcp-manager"
-version = "0.2.6"
+version = "0.3.0"
 description = "A CLI tool for managing Model Context Protocol (MCP) servers"
 authors = ["Your Name <your.email@example.com>"]
 readme = "README.md"

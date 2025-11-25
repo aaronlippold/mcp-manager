@@ -23,13 +23,13 @@ def mock_config_docker():
             "github": {
                 "command": "docker",
                 "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"],
-                "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_actual_token"}
+                "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_actual_token"},
             },
             "brave-search": {
                 "command": "docker",
                 "args": ["run", "-i", "--rm", "mcp/brave-search"],
-                "env": {"BRAVE_API_KEY": "actual_key"}
-            }
+                "env": {"BRAVE_API_KEY": "actual_key"},
+            },
         }
     }
 
@@ -39,14 +39,8 @@ def mock_config_npx():
     """Mock config with npx servers (deprecated)."""
     return {
         "mcpServers": {
-            "puppeteer": {
-                "command": "npx",
-                "args": ["-y", "@modelcontextprotocol/server-puppeteer"]
-            },
-            "playwright": {
-                "command": "npx",
-                "args": ["-y", "@playwright/mcp@latest"]
-            }
+            "puppeteer": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-puppeteer"]},
+            "playwright": {"command": "npx", "args": ["-y", "@playwright/mcp@latest"]},
         }
     }
 
@@ -59,16 +53,10 @@ def mock_config_mixed():
             "github": {
                 "command": "docker",
                 "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"],
-                "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_token"}
+                "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_token"},
             },
-            "playwright-mcp": {
-                "command": "uvx",
-                "args": ["playwright-mcp"]
-            },
-            "puppeteer": {
-                "command": "npx",
-                "args": ["-y", "@modelcontextprotocol/server-puppeteer"]
-            }
+            "playwright-mcp": {"command": "uvx", "args": ["playwright-mcp"]},
+            "puppeteer": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-puppeteer"]},
         }
     }
 
@@ -81,7 +69,7 @@ def mock_config_placeholders():
             "github": {
                 "command": "docker",
                 "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"],
-                "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "<YOUR_TOKEN>"}
+                "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "<YOUR_TOKEN>"},
             }
         }
     }
@@ -120,9 +108,10 @@ def test_validation_result_add_error():
 
 def test_validator_missing_file(mock_path):
     """Test validation when config file doesn't exist."""
-    with patch("mcp_manager.validator.get_config_path", return_value=mock_path), \
-         patch("pathlib.Path.exists", return_value=False):
-
+    with (
+        patch("mcp_manager.validator.get_config_path", return_value=mock_path),
+        patch("pathlib.Path.exists", return_value=False),
+    ):
         validator = ConfigValidator("claude-desktop")
         result = validator.validate()
 
@@ -135,10 +124,11 @@ def test_validator_invalid_json(mock_path):
     """Test validation with invalid JSON."""
     invalid_json = "{ invalid json }"
 
-    with patch("mcp_manager.validator.get_config_path", return_value=mock_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=invalid_json)):
-
+    with (
+        patch("mcp_manager.validator.get_config_path", return_value=mock_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=invalid_json)),
+    ):
         validator = ConfigValidator("claude-desktop")
         result = validator.validate()
 
@@ -148,11 +138,12 @@ def test_validator_invalid_json(mock_path):
 
 def test_validator_docker_servers_healthy(mock_config_docker, mock_path):
     """Test validation of Docker servers."""
-    with patch("mcp_manager.validator.get_config_path", return_value=mock_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mock_config_docker))), \
-         patch("mcp_manager.dependency_checker.check_docker", return_value=(True, [])):
-
+    with (
+        patch("mcp_manager.validator.get_config_path", return_value=mock_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(mock_config_docker))),
+        patch("mcp_manager.dependency_checker.check_docker", return_value=(True, [])),
+    ):
         validator = ConfigValidator("claude-desktop")
         result = validator.validate()
 
@@ -163,10 +154,11 @@ def test_validator_docker_servers_healthy(mock_config_docker, mock_path):
 
 def test_validator_detects_npx(mock_config_npx, mock_path):
     """Test detection of deprecated npx runtime."""
-    with patch("mcp_manager.validator.get_config_path", return_value=mock_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mock_config_npx))):
-
+    with (
+        patch("mcp_manager.validator.get_config_path", return_value=mock_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(mock_config_npx))),
+    ):
         validator = ConfigValidator("claude-desktop")
         result = validator.validate()
 
@@ -178,9 +170,10 @@ def test_validator_detects_npx(mock_config_npx, mock_path):
 
 def test_validator_suggests_alternatives(mock_config_npx, mock_path):
     """Test that validator suggests alternatives for npx."""
-    with patch("mcp_manager.validator.get_config_path", return_value=mock_path), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mock_config_npx))):
-
+    with (
+        patch("mcp_manager.validator.get_config_path", return_value=mock_path),
+        patch("builtins.open", mock_open(read_data=json.dumps(mock_config_npx))),
+    ):
         validator = ConfigValidator("claude-desktop")
         result = validator.validate()
 
@@ -188,17 +181,20 @@ def test_validator_suggests_alternatives(mock_config_npx, mock_path):
         for warning in result.warnings:
             if warning["server"] in ["puppeteer", "playwright"]:
                 assert warning["recommendation"] is not None
-                assert "playwright-mcp" in warning["recommendation"] or "uvx" in warning["recommendation"]
+                assert (
+                    "playwright-mcp" in warning["recommendation"] or "uvx" in warning["recommendation"]
+                )
 
 
 def test_validator_mixed_runtimes(mock_config_mixed, mock_path):
     """Test validation with mixed Docker, uvx, and npx."""
-    with patch("mcp_manager.validator.get_config_path", return_value=mock_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mock_config_mixed))), \
-         patch("mcp_manager.dependency_checker.check_docker", return_value=(True, [])), \
-         patch("mcp_manager.dependency_checker.check_uv", return_value=(True, [])):
-
+    with (
+        patch("mcp_manager.validator.get_config_path", return_value=mock_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(mock_config_mixed))),
+        patch("mcp_manager.dependency_checker.check_docker", return_value=(True, [])),
+        patch("mcp_manager.dependency_checker.check_uv", return_value=(True, [])),
+    ):
         validator = ConfigValidator("claude-desktop")
         result = validator.validate()
 
@@ -211,10 +207,11 @@ def test_validator_mixed_runtimes(mock_config_mixed, mock_path):
 
 def test_validator_detects_placeholder_tokens(mock_config_placeholders, mock_path):
     """Test detection of placeholder environment variables."""
-    with patch("mcp_manager.validator.get_config_path", return_value=mock_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mock_config_placeholders))):
-
+    with (
+        patch("mcp_manager.validator.get_config_path", return_value=mock_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(mock_config_placeholders))),
+    ):
         validator = ConfigValidator("claude-desktop")
         result = validator.validate()
 
@@ -230,16 +227,17 @@ def test_validator_missing_docker(mock_path):
         "mcpServers": {
             "github": {
                 "command": "docker",
-                "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"]
+                "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"],
             }
         }
     }
 
-    with patch("mcp_manager.validator.get_config_path", return_value=mock_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(config))), \
-         patch("mcp_manager.dependency_checker.check_docker", return_value=(False, ["Docker"])):
-
+    with (
+        patch("mcp_manager.validator.get_config_path", return_value=mock_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(config))),
+        patch("mcp_manager.dependency_checker.check_docker", return_value=(False, ["Docker"])),
+    ):
         validator = ConfigValidator("claude-desktop")
         result = validator.validate()
 
@@ -250,20 +248,14 @@ def test_validator_missing_docker(mock_path):
 
 def test_validator_missing_uvx(mock_path):
     """Test when uvx is required but not installed."""
-    config = {
-        "mcpServers": {
-            "playwright-mcp": {
-                "command": "uvx",
-                "args": ["playwright-mcp"]
-            }
-        }
-    }
+    config = {"mcpServers": {"playwright-mcp": {"command": "uvx", "args": ["playwright-mcp"]}}}
 
-    with patch("mcp_manager.validator.get_config_path", return_value=mock_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(config))), \
-         patch("mcp_manager.dependency_checker.check_uv", return_value=(False, ["uv"])):
-
+    with (
+        patch("mcp_manager.validator.get_config_path", return_value=mock_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(config))),
+        patch("mcp_manager.dependency_checker.check_uv", return_value=(False, ["uv"])),
+    ):
         validator = ConfigValidator("claude-desktop")
         result = validator.validate()
 
@@ -276,10 +268,11 @@ def test_validator_empty_config(mock_path):
     """Test validation of empty mcpServers."""
     config = {"mcpServers": {}}
 
-    with patch("mcp_manager.validator.get_config_path", return_value=mock_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(config))):
-
+    with (
+        patch("mcp_manager.validator.get_config_path", return_value=mock_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(config))),
+    ):
         validator = ConfigValidator("claude-desktop")
         result = validator.validate()
 
