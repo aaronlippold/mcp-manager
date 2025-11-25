@@ -127,6 +127,108 @@ MCP_SERVERS: Dict[str, MCPServer] = {
         requires_user_input=True,
         user_input_prompt="Enter your GitHub Personal Access Token (create one at https://github.com/settings/tokens):",
     ),
+    "brave-search": MCPServer(
+        description="Web search using Brave's Search API",
+        maintainer="Brave",
+        mcp_config=MCPConfig(
+            command="docker",
+            args=["run", "-i", "--rm", "-e", "BRAVE_API_KEY", "mcp/brave-search"],
+            env={"BRAVE_API_KEY": "<YOUR_TOKEN>"},
+        ),
+        required_config=["Brave Search API Key from https://brave.com/search/api/"],
+        dependencies=["Docker"],
+        requires_user_input=True,
+        user_input_prompt="Enter your Brave Search API Key (get one at https://brave.com/search/api/):",
+    ),
+    "playwright-mcp": MCPServer(
+        description="Browser automation via Playwright (Python/uvx version - faster than npx)",
+        maintainer="Community",
+        mcp_config=MCPConfig(
+            command="uvx",
+            args=["playwright-mcp"],
+        ),
+        required_config=[],
+        dependencies=["Python", "uv"],
+    ),
+    "memcord": MCPServer(
+        description="Privacy-first memory management for chat history and context",
+        maintainer="Community",
+        mcp_config=MCPConfig(
+            command="uvx",
+            args=["memcord"],
+        ),
+        required_config=[],
+        dependencies=["Python", "uv"],
+    ),
+    "context7": MCPServer(
+        description="Semantic memory and context management by Upstash",
+        maintainer="Upstash",
+        mcp_config=MCPConfig(
+            command="npx",
+            args=["-y", "@upstash/context7-mcp@latest"],
+            env={
+                "UPSTASH_VECTOR_REST_URL": "<YOUR_URL>",
+                "UPSTASH_VECTOR_REST_TOKEN": "<YOUR_TOKEN>",
+            },
+        ),
+        required_config=["Upstash Vector REST URL", "Upstash Vector REST Token"],
+        dependencies=["Node.js", "npm"],
+        requires_user_input=True,
+        user_input_prompt="Enter your Upstash Vector REST URL and Token (comma-separated URL,TOKEN):",
+    ),
+    "sqlite": MCPServer(
+        description="Query and manage SQLite databases",
+        maintainer="MCP",
+        mcp_config=MCPConfig(
+            command="npx",
+            args=["-y", "@modelcontextprotocol/server-sqlite"],
+        ),
+        required_config=[],
+        dependencies=["Node.js", "npm"],
+    ),
+    "postgres": MCPServer(
+        description="Query and manage PostgreSQL databases",
+        maintainer="MCP",
+        mcp_config=MCPConfig(
+            command="npx",
+            args=["-y", "@modelcontextprotocol/server-postgres"],
+        ),
+        required_config=[],
+        dependencies=["Node.js", "npm"],
+    ),
+    "puppeteer": MCPServer(
+        description="Browser automation with Puppeteer (Node.js version)",
+        maintainer="Anthropic",
+        mcp_config=MCPConfig(
+            command="npx",
+            args=["-y", "@modelcontextprotocol/server-puppeteer"],
+        ),
+        required_config=[],
+        dependencies=["Node.js", "npm"],
+    ),
+    "slack": MCPServer(
+        description="Slack workspace integration and messaging",
+        maintainer="MCP",
+        mcp_config=MCPConfig(
+            command="npx",
+            args=["-y", "@modelcontextprotocol/server-slack"],
+            env={"SLACK_BOT_TOKEN": "<YOUR_TOKEN>"},
+        ),
+        required_config=["Slack Bot Token"],
+        dependencies=["Node.js", "npm"],
+        requires_user_input=True,
+        user_input_prompt="Enter your Slack Bot Token (create app at https://api.slack.com/apps):",
+    ),
+    "google-drive": MCPServer(
+        description="Google Drive file access and management",
+        maintainer="MCP",
+        mcp_config=MCPConfig(
+            command="npx",
+            args=["-y", "@modelcontextprotocol/server-gdrive"],
+        ),
+        required_config=["Google Drive OAuth credentials"],
+        dependencies=["Node.js", "npm"],
+    ),
 }
 
 

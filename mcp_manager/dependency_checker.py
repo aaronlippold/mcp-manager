@@ -48,6 +48,29 @@ def check_docker() -> Tuple[bool, List[str]]:
     return len(missing) == 0, missing
 
 
+def check_uv() -> Tuple[bool, List[str]]:
+    """
+    Check if uv/uvx is installed.
+
+    Returns:
+        Tuple of (all_installed: bool, missing_deps: List[str])
+    """
+    missing = []
+
+    # Check if uvx is installed
+    if not shutil.which("uvx"):
+        missing.append("uv (install: curl -LsSf https://astral.sh/uv/install.sh | sh)")
+        return False, missing
+
+    # Verify it works
+    try:
+        subprocess.run(["uvx", "--version"], capture_output=True, check=True, timeout=5)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        missing.append("uvx (installed but not working)")
+
+    return len(missing) == 0, missing
+
+
 def check_dependencies(dependencies: List[str]) -> Tuple[bool, List[str]]:
     """
     Check if all required dependencies are installed.
@@ -77,5 +100,13 @@ def check_dependencies(dependencies: List[str]) -> Tuple[bool, List[str]]:
             if not installed:
                 missing.extend(missing_deps)
             checked_deps.add("Docker")
+        elif dep in ["Python", "uv", "uvx"]:
+            if not any(d in checked_deps for d in ["Python", "uv", "uvx"]):
+                installed, missing_deps = check_uv()
+                if not installed:
+                    missing.extend(missing_deps)
+                checked_deps.add("Python")
+                checked_deps.add("uv")
+                checked_deps.add("uvx")
 
     return len(missing) == 0, missing
