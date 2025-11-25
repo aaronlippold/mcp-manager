@@ -1,5 +1,5 @@
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import mock_open, patch
 
 import pytest
 from syrupy.assertion import SnapshotAssertion
@@ -105,8 +105,13 @@ def test_dependency_check_playwright(
 def test_set_config_path_command(runner: CliRunner) -> None:
     """Test setting config path"""
     new_path = "/tmp/test_config.json"
-    with patch("pathlib.Path.exists") as mock_exists, patch("builtins.open"):
-        mock_exists.return_value = False
+    mock_config = Path("/mock/config.json")
+
+    with patch("mcp_manager.cli.get_config_path", return_value=mock_config), \
+         patch("pathlib.Path.exists", return_value=False), \
+         patch("pathlib.Path.mkdir"), \
+         patch("builtins.open", mock_open()):
+
         result = runner.invoke(app, ["config", "set-path", new_path])
         assert result.exit_code == 0
         assert f"Successfully set new claude-desktop config path to: {new_path}" in result.output
@@ -115,8 +120,13 @@ def test_set_config_path_command(runner: CliRunner) -> None:
 def test_set_config_path_command_cursor(runner: CliRunner) -> None:
     """Test setting config path for Cursor"""
     new_path = "/tmp/test_cursor_config.json"
-    with patch("pathlib.Path.exists") as mock_exists, patch("builtins.open"):
-        mock_exists.return_value = False
+    mock_config = Path("/mock/cursor_config.json")
+
+    with patch("mcp_manager.cli.get_config_path", return_value=mock_config), \
+         patch("pathlib.Path.exists", return_value=False), \
+         patch("pathlib.Path.mkdir"), \
+         patch("builtins.open", mock_open()):
+
         result = runner.invoke(app, ["config", "set-path", new_path, "--client", "cursor"])
         assert result.exit_code == 0
         assert f"Successfully set new cursor config path to: {new_path}" in result.output

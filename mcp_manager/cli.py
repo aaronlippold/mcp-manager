@@ -34,26 +34,11 @@ app.add_typer(registry_app, name="registry", help="Manage MCP server registries"
 console = Console()
 
 
-def version_callback(value: bool):
-    """Show version and exit."""
-    if value:
-        console.print(f"mcp-manager version {__version__}")
-        raise typer.Exit()
-
-
-@app.callback()
-def main_callback(
-    version: Optional[bool] = typer.Option(
-        None,
-        "--version",
-        "-v",
-        help="Show version and exit",
-        callback=version_callback,
-        is_eager=True,
-    )
-):
-    """MCP Manager - Manage Model Context Protocol servers."""
-    pass
+# Version command instead of callback (typer 0.14 compatibility)
+@app.command(name="version")
+def show_version():
+    """Show mcp-manager version."""
+    console.print(f"mcp-manager version {__version__}")
 
 
 class ClientType(str, Enum):
@@ -62,10 +47,8 @@ class ClientType(str, Enum):
     CLAUDE_CODE = "claude-code"
 
 
-# Define options at module level
-client_option = typer.Option(
-    ClientType.CLAUDE_DESKTOP, help="Client type (cursor, claude-desktop, or claude-code)"
-)
+# Removed module-level client_option due to typer 0.15.x compatibility issues
+# Define options inline in each command instead
 
 
 @app.command()
@@ -130,7 +113,11 @@ def info(server_name: str):
 @app.command()
 def install(
     server_name: str,
-    client: Optional[ClientType] = client_option,
+    client: str = typer.Option(
+        "claude-desktop",
+        "--client",
+        help="Client type (cursor, claude-desktop, or claude-code)"
+    ),
 ):
     """
     Install a server for the specified client.
@@ -214,17 +201,21 @@ def install(
         with open(config_file, "w") as f:
             json.dump(config, f, indent=2)
 
-        console.print(f"[green]Successfully installed[/green] {server_name} for {client.value}")
+        console.print(f"[green]Successfully installed[/green] {server_name} for {client}")
 
     except Exception as e:
-        console.print(f"[red]Error updating {client.value} config:[/red] {str(e)}")
+        console.print(f"[red]Error updating {client} config:[/red] {str(e)}")
         return
 
 
 @app.command()
 def uninstall(
     server_name: str,
-    client: Optional[ClientType] = client_option,
+    client: str = typer.Option(
+        "claude-desktop",
+        "--client",
+        help="Client type (cursor, claude-desktop, or claude-code)"
+    ),
 ):
     """
     Remove a server from the client configuration.
@@ -240,7 +231,7 @@ def uninstall(
             config = json.load(f)
 
         if "mcpServers" not in config or server_name not in config["mcpServers"]:
-            console.print(f"[red]Server {server_name} is not installed in {client.value} config[/red]")
+            console.print(f"[red]Server {server_name} is not installed in {client} config[/red]")
             return
 
         del config["mcpServers"][server_name]
@@ -248,25 +239,38 @@ def uninstall(
         with open(config_file, "w") as f:
             json.dump(config, f, indent=2)
 
-        console.print(f"[green]Successfully removed[/green] {server_name} from {client.value} config")
+        console.print(f"[green]Successfully removed[/green] {server_name} from {client} config")
 
     except Exception as e:
-        console.print(f"[red]Error updating {client.value} config:[/red] {str(e)}")
+        console.print(f"[red]Error updating {client} config:[/red] {str(e)}")
         return
 
 
 @config_app.command("path")
-def config_path(client: Optional[ClientType] = client_option):
+def config_path(
+    client: str = typer.Option(
+        "claude-desktop",
+        "--client",
+        help="Client type (cursor, claude-desktop, or claude-code)"
+    )
+):
     """
     Show current client config file path.
     """
     config_file = get_config_path(client)
-    console.print(f"Current {client.value} config path: {config_file}")
+    console.print(f"Current {client} config path: {config_file}")
     console.print(f"Config exists: {config_file.exists()}")
 
 
 @config_app.command("set-path")
-def set_config_path(new_path: str, client: Optional[ClientType] = client_option):
+def set_config_path(
+    new_path: str,
+    client: str = typer.Option(
+        "claude-desktop",
+        "--client",
+        help="Client type (cursor, claude-desktop, or claude-code)"
+    )
+):
     """
     Set a new path for the client config file.
     """
@@ -289,26 +293,32 @@ def set_config_path(new_path: str, client: Optional[ClientType] = client_option)
             json.dump(config, f, indent=2)
 
     # Store the custom path in user's home directory
-    custom_path_file = Path(os.path.expanduser(f"~/.mcp_manager_{client.value}_config"))
+    custom_path_file = Path(os.path.expanduser(f"~/.mcp_manager_{client}_config"))
     with custom_path_file.open("w") as f:
         f.write(str(new_path))
 
-    console.print(f"[green]Successfully set new {client.value} config path to:[/green] {new_path}")
+    console.print(f"[green]Successfully set new {client} config path to:[/green] {new_path}")
 
 
 @app.command()
-def list(client: Optional[ClientType] = client_option):
+def list(
+    client: str = typer.Option(
+        "claude-desktop",
+        "--client",
+        help="Client type (cursor, claude-desktop, or claude-code)"
+    )
+):
     """
     List all installed MCP servers.
     """
     installed_servers = get_installed_servers(client)
 
     if not installed_servers:
-        console.print(f"[yellow]No MCP servers are currently installed for {client.value}.[/yellow]")
+        console.print(f"[yellow]No MCP servers are currently installed for {client}.[/yellow]")
         return
 
     table = Table(
-        title=f"Installed MCP Servers for {client.value}", show_header=True, header_style="bold magenta"
+        title=f"Installed MCP Servers for {client}", show_header=True, header_style="bold magenta"
     )
     table.add_column("Server Name", style="cyan")
     table.add_column("Description")
@@ -321,17 +331,23 @@ def list(client: Optional[ClientType] = client_option):
 
 
 @app.command()
-def validate(client: Optional[ClientType] = client_option):
+def validate(
+    client: str = typer.Option(
+        "claude-desktop",
+        "--client",
+        help="Client type (cursor, claude-desktop, or claude-code)"
+    )
+):
     """
     Validate MCP configuration and detect potential issues.
     """
-    console.print(f"[bold]Validating {client.value} configuration...[/bold]\n")
+    console.print(f"[bold]Validating {client} configuration...[/bold]\n")
 
-    validator = ConfigValidator(client.value)
+    validator = ConfigValidator(client)
     result = validator.validate()
 
     # Display config file info
-    config_path = get_config_path(client.value)
+    config_path = get_config_path(client)
     console.print(f"[bold cyan]Config File:[/bold cyan] {config_path}")
     console.print(f"[bold cyan]Exists:[/bold cyan] {config_path.exists()}\n")
 
@@ -430,18 +446,22 @@ def init(
 @app.command()
 def health(
     server: Optional[str] = typer.Option(None, help="Test specific server (tests all if not specified)"),
-    client: Optional[ClientType] = client_option,
+    client: str = typer.Option(
+        "claude-desktop",
+        "--client",
+        help="Client type (cursor, claude-desktop, or claude-code)"
+    ),
 ):
     """
     Test MCP server health and connectivity.
     """
-    console.print(f"[bold]Testing MCP servers for {client.value}...[/bold]\n")
+    console.print(f"[bold]Testing MCP servers for {client}...[/bold]\n")
 
-    checker = HealthChecker(client.value)
+    checker = HealthChecker(client)
 
     if server:
         # Test specific server - need to get its config
-        config_path = get_config_path(client.value)
+        config_path = get_config_path(client)
         if not config_path.exists():
             console.print(f"[red]Config file not found:[/red] {config_path}")
             raise typer.Exit(code=1)

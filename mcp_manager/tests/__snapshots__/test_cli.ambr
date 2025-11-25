@@ -39,6 +39,12 @@
   
   '''
 # ---
+# name: test_install_command_nonexisting
+  '''
+  Server not found: nonexistent
+  
+  '''
+# ---
 # name: test_search_command_no_match
   '''
   No servers found matching: nonexistent
