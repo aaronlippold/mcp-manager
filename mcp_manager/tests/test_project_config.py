@@ -4,8 +4,6 @@ import json
 from pathlib import Path
 from unittest.mock import mock_open, patch
 
-import pytest
-
 from mcp_manager.project_config import (
     detect_project_type,
     get_project_config,
@@ -46,9 +44,10 @@ def test_detect_project_type_nuxt():
     def mock_exists(self):
         return "package.json" in str(self)
 
-    with patch.object(Path, "exists", mock_exists), \
-         patch("builtins.open", mock_open(read_data=json.dumps(package_json))):
-
+    with (
+        patch.object(Path, "exists", mock_exists),
+        patch("builtins.open", mock_open(read_data=json.dumps(package_json))),
+    ):
         project_type = detect_project_type(mock_path)
         assert project_type == "nuxt"
 
@@ -61,9 +60,10 @@ def test_detect_project_type_vue():
     def mock_exists(self):
         return "package.json" in str(self)
 
-    with patch.object(Path, "exists", mock_exists), \
-         patch("builtins.open", mock_open(read_data=json.dumps(package_json))):
-
+    with (
+        patch.object(Path, "exists", mock_exists),
+        patch("builtins.open", mock_open(read_data=json.dumps(package_json))),
+    ):
         project_type = detect_project_type(mock_path)
         assert project_type == "vue"
 
@@ -76,9 +76,10 @@ def test_detect_project_type_react():
     def mock_exists(self):
         return "package.json" in str(self)
 
-    with patch.object(Path, "exists", mock_exists), \
-         patch("builtins.open", mock_open(read_data=json.dumps(package_json))):
-
+    with (
+        patch.object(Path, "exists", mock_exists),
+        patch("builtins.open", mock_open(read_data=json.dumps(package_json))),
+    ):
         project_type = detect_project_type(mock_path)
         assert project_type == "react"
 
@@ -91,9 +92,10 @@ def test_detect_project_type_node():
     def mock_exists(self):
         return "package.json" in str(self)
 
-    with patch.object(Path, "exists", mock_exists), \
-         patch("builtins.open", mock_open(read_data=json.dumps(package_json))):
-
+    with (
+        patch.object(Path, "exists", mock_exists),
+        patch("builtins.open", mock_open(read_data=json.dumps(package_json))),
+    ):
         project_type = detect_project_type(mock_path)
         assert project_type == "node"
 
@@ -145,18 +147,12 @@ def test_detect_project_type_minimal():
 
 def test_get_project_config_exists():
     """Test loading existing .mcp.json."""
-    mcp_config = {
-        "mcpServers": {
-            "playwright-mcp": {
-                "command": "uvx",
-                "args": ["playwright-mcp"]
-            }
-        }
-    }
+    mcp_config = {"mcpServers": {"playwright-mcp": {"command": "uvx", "args": ["playwright-mcp"]}}}
 
-    with patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mcp_config))):
-
+    with (
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(mcp_config))),
+    ):
         config = get_project_config()
         assert "mcpServers" in config
         assert "playwright-mcp" in config["mcpServers"]
@@ -171,9 +167,10 @@ def test_get_project_config_not_exists():
 
 def test_get_project_config_invalid_json():
     """Test handling of invalid JSON in .mcp.json."""
-    with patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data="{ invalid json")):
-
+    with (
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data="{ invalid json")),
+    ):
         config = get_project_config()
         assert config == {"mcpServers": {}}
 

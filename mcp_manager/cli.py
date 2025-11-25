@@ -23,6 +23,7 @@ from .server_registry import (
     get_ssl_env_vars,
     search_servers,
 )
+from .setup_helper import ORGANIZATION_PATTERNS, SetupHelper
 from .validator import ConfigValidator
 
 app = typer.Typer()
@@ -638,6 +639,121 @@ def registry_remove(name: str):
         else:
             console.print(f"[yellow]Registry not found:[/yellow] {name}")
         raise typer.Exit(code=1)
+
+
+@app.command()
+def setup(
+    client: str = typer.Option(
+        "claude-desktop", "--client", help="Client type (cursor, claude-desktop, or claude-code)"
+    ),
+):
+    """
+    Analyze your MCP setup and optionally migrate to recommended pattern.
+
+    Interactive wizard that:
+    1. Analyzes your current organization
+    2. Shows how close you are to recommended patterns
+    3. Lets you preview changes
+    4. Optionally migrates to your chosen pattern
+    """
+    helper = SetupHelper(client)
+
+    console.print("[bold]MCP Configuration Setup Wizard[/bold]\n")
+
+    # Step 1: Analyze current setup
+    console.print("[bold cyan]Step 1:[/bold cyan] Analyzing your current setup...\n")
+    analysis = helper.analyze_current_config()
+
+    if not analysis["config_exists"]:
+        console.print(f"[yellow]No configuration file found for {client}[/yellow]")
+        console.print(f"Location: {helper.config_path}\n")
+        console.print("Run mcp-manager install <server> to set up your first server.")
+        return
+
+    # Show current state
+    console.print("[bold]Current Configuration:[/bold]")
+    console.print(f"  Total servers: {analysis['total_servers']}")
+    console.print(f"  Docker: {len(analysis['servers_by_runtime']['docker'])}")
+    console.print(f"  uvx: {len(analysis['servers_by_runtime']['uvx'])}")
+    console.print(f"  npx: {len(analysis['servers_by_runtime']['npx'])}")
+    console.print(f"  Project .mcp.json: {'Yes' if analysis['has_project_config'] else 'No'}")
+    console.print(f"  Detected pattern: {analysis['detected_pattern']}\n")
+
+    # Step 2: Show pattern match scores
+    console.print("[bold cyan]Step 2:[/bold cyan] How your setup compares to patterns:\n")
+
+    pattern_scores = []
+    for pattern_name, pattern_info in ORGANIZATION_PATTERNS.items():
+        match = helper.calculate_pattern_match(pattern_name)
+        pattern_scores.append((pattern_name, match))
+
+        console.print(f"[bold]{pattern_info['name']}[/bold] - Match: {match['match_score']}%")
+        console.print(f"  {pattern_info['description']}")
+
+        if match["differences"]:
+            console.print("  [dim]Differences:[/dim]")
+            for diff in match["differences"][:3]:  # Show top 3
+                console.print(f"    • {diff}")
+        console.print()
+
+    # Step 3: Ask if they want to see migration preview
+    best_match = max(pattern_scores, key=lambda x: x[1]["match_score"])
+    current_match = best_match[1]["match_score"]
+
+    if current_match >= 80:
+        console.print(
+            f"[green]✓ Your setup is {current_match}% aligned with '{best_match[0]}' pattern![/green]"
+        )
+        console.print("No migration needed.\n")
+        helper.save_preference(best_match[0])
+        return
+
+    console.print("[bold cyan]Step 3:[/bold cyan] Would you like to see migration options?\n")
+
+    show_migration = typer.confirm("Show migration preview?", default=True)
+
+    if not show_migration:
+        console.print("\nNo changes made. Run 'mcp-manager setup' again anytime.")
+        return
+
+    # Step 4: Show migration preview
+    console.print("\n[bold cyan]Step 4:[/bold cyan] Migration Preview\n")
+
+    for pattern_name in ["recommended", "global_only", "project_only"]:
+        preview = helper.get_migration_preview(pattern_name)
+
+        if preview["changes"]:
+            pattern_info = ORGANIZATION_PATTERNS[pattern_name]
+            console.print(f"[bold]{pattern_info['name']}:[/bold]")
+            for change in preview["changes"]:
+                console.print(f"  • {change}")
+            console.print()
+
+    # Step 5: Let user choose
+    console.print("[bold cyan]Step 5:[/bold cyan] Choose your preferred pattern\n")
+
+    console.print("Available patterns:")
+    console.print("  1. recommended - Minimal global + project-specific (best for teams)")
+    console.print("  2. global-only - All servers global (simple)")
+    console.print("  3. project-only - Everything in .mcp.json (maximum control)")
+    console.print("  4. keep-current - No changes\n")
+
+    choice = typer.prompt("Enter choice (1-4)", type=int, default=4)
+
+    pattern_map = {1: "recommended", 2: "global_only", 3: "project_only", 4: None}
+    chosen_pattern = pattern_map.get(choice)
+
+    if chosen_pattern is None:
+        console.print("\n[dim]No changes made.[/dim]")
+        return
+
+    # Save preference
+    helper.save_preference(chosen_pattern)
+    console.print(f"\n[green]✓[/green] Saved preference: {chosen_pattern}")
+    console.print("\n[bold]Next steps:[/bold]")
+    console.print(f"  1. Use 'mcp-manager migrate --pattern {chosen_pattern}' to apply changes")
+    console.print("  2. Or use 'mcp-manager init' in projects to create .mcp.json")
+    console.print("  3. Run 'mcp-manager validate' to check your config anytime")
 
 
 def main():
