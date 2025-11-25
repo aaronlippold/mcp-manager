@@ -2,6 +2,7 @@
 
 try:
     from importlib.metadata import version
+
     __version__ = version("mcp-manager")
 except Exception:
     # Fallback for development

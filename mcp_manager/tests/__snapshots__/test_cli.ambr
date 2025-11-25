@@ -1,6 +1,8 @@
 # serializer version: 1
 # name: test_dependency_check_playwright
   '''
+  
+  Installing playwright...
   Missing required dependencies:
   • Node.js
   • npm
@@ -41,6 +43,8 @@
 # ---
 # name: test_install_command_nonexisting
   '''
+  
+  Installing nonexistent...
   Server not found: nonexistent
   
   '''

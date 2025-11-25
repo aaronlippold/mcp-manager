@@ -3,7 +3,7 @@ import json
 import os
 from enum import Enum
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 import typer
 from rich.console import Console
@@ -52,6 +52,7 @@ SUPPORTED_CLIENTS = [
     "vscode",
 ]
 
+
 # Kept for backward compatibility but not used in type hints (typer 0.14 incompatibility)
 class ClientType(str, Enum):
     CURSOR = "cursor"
@@ -67,11 +68,8 @@ class ClientType(str, Enum):
 def search(
     keyword: str,
     source: str = typer.Option(
-        "builtin",
-        "--source",
-        "-s",
-        help="Search source: builtin, official, or all"
-    )
+        "builtin", "--source", "-s", help="Search source: builtin, official, or all"
+    ),
 ):
     """
     Search for MCP servers matching the keyword.
@@ -88,12 +86,14 @@ def search(
         builtin_matches = search_servers(keyword)
         for server_name in builtin_matches:
             info = get_server_info(server_name)
-            all_matches.append({
-                "name": server_name,
-                "description": info.description,
-                "maintainer": info.maintainer,
-                "source": "builtin"
-            })
+            all_matches.append(
+                {
+                    "name": server_name,
+                    "description": info.description,
+                    "maintainer": info.maintainer,
+                    "source": "builtin",
+                }
+            )
 
     # Search official registry
     if source in ["official", "all"]:
@@ -101,12 +101,14 @@ def search(
 
         official_matches = search_official_registry(keyword, limit=20)
         for server_name, server_info in official_matches:
-            all_matches.append({
-                "name": server_name,
-                "description": server_info.description[:80],  # Truncate long descriptions
-                "maintainer": server_info.maintainer,
-                "source": "official"
-            })
+            all_matches.append(
+                {
+                    "name": server_name,
+                    "description": server_info.description[:80],  # Truncate long descriptions
+                    "maintainer": server_info.maintainer,
+                    "source": "official",
+                }
+            )
 
     if not all_matches:
         console.print(f"[red]No servers found matching:[/red] {keyword}")
@@ -116,7 +118,7 @@ def search(
     table = Table(
         title=f"Found {len(all_matches)} matching server(s) in {source}",
         show_header=True,
-        header_style="bold magenta"
+        header_style="bold magenta",
     )
     table.add_column("Server", style="cyan")
     table.add_column("Description")
@@ -171,16 +173,25 @@ def info(server_name: str):
 
 @app.command()
 def install(
-    server_name: str,
+    server_names: List[str],
     client: str = typer.Option(
-        "claude-desktop",
-        "--client",
-        help="Client type (cursor, claude-desktop, or claude-code)"
+        "claude-desktop", "--client", help="Client type (cursor, claude-desktop, or claude-code)"
     ),
 ):
     """
-    Install a server for the specified client.
+    Install one or more servers for the specified client.
+
+    Examples:
+      mcp-manager install github
+      mcp-manager install github brave-search playwright-mcp
     """
+    for server_name in server_names:
+        console.print(f"\n[bold]Installing {server_name}...[/bold]")
+        _install_single_server(server_name, client)
+
+
+def _install_single_server(server_name: str, client: str):
+    """Install a single server (internal helper)."""
     server_info = get_server_info(server_name)
     if not server_info:
         console.print(f"[red]Server not found:[/red] {server_name}")
@@ -238,7 +249,7 @@ def install(
 
     config_file = get_config_path(client)
     if not config_file.exists():
-        if client == ClientType.CLAUDE_CODE:
+        if client == "claude-code":
             console.print(f"[red]Claude Code config file not found at:[/red] {config_file}")
             console.print(
                 "[yellow]Please ensure Claude Code is installed and configured before installing MCP "
@@ -271,9 +282,7 @@ def install(
 def uninstall(
     server_name: str,
     client: str = typer.Option(
-        "claude-desktop",
-        "--client",
-        help="Client type (cursor, claude-desktop, or claude-code)"
+        "claude-desktop", "--client", help="Client type (cursor, claude-desktop, or claude-code)"
     ),
 ):
     """
@@ -308,10 +317,8 @@ def uninstall(
 @config_app.command("path")
 def config_path(
     client: str = typer.Option(
-        "claude-desktop",
-        "--client",
-        help="Client type (cursor, claude-desktop, or claude-code)"
-    )
+        "claude-desktop", "--client", help="Client type (cursor, claude-desktop, or claude-code)"
+    ),
 ):
     """
     Show current client config file path.
@@ -325,10 +332,8 @@ def config_path(
 def set_config_path(
     new_path: str,
     client: str = typer.Option(
-        "claude-desktop",
-        "--client",
-        help="Client type (cursor, claude-desktop, or claude-code)"
-    )
+        "claude-desktop", "--client", help="Client type (cursor, claude-desktop, or claude-code)"
+    ),
 ):
     """
     Set a new path for the client config file.
@@ -362,15 +367,11 @@ def set_config_path(
 @app.command()
 def list(
     client: str = typer.Option(
-        "claude-desktop",
-        "--client",
-        help="Client type (cursor, claude-desktop, or claude-code)"
+        "claude-desktop", "--client", help="Client type (cursor, claude-desktop, or claude-code)"
     ),
     show_source: bool = typer.Option(
-        False,
-        "--show-source",
-        help="Show whether server is from global config or project .mcp.json"
-    )
+        False, "--show-source", help="Show whether server is from global config or project .mcp.json"
+    ),
 ):
     """
     List all installed MCP servers.
@@ -385,6 +386,7 @@ def list(
     project_servers = set()
     if show_source:
         from .project_config import get_project_config
+
         project_config = get_project_config()
         project_servers = set(project_config.get("mcpServers", {}).keys())
 
@@ -411,10 +413,8 @@ def list(
 @app.command()
 def validate(
     client: str = typer.Option(
-        "claude-desktop",
-        "--client",
-        help="Client type (cursor, claude-desktop, or claude-code)"
-    )
+        "claude-desktop", "--client", help="Client type (cursor, claude-desktop, or claude-code)"
+    ),
 ):
     """
     Validate MCP configuration and detect potential issues.
@@ -525,9 +525,7 @@ def init(
 def health(
     server: Optional[str] = typer.Option(None, help="Test specific server (tests all if not specified)"),
     client: str = typer.Option(
-        "claude-desktop",
-        "--client",
-        help="Client type (cursor, claude-desktop, or claude-code)"
+        "claude-desktop", "--client", help="Client type (cursor, claude-desktop, or claude-code)"
     ),
 ):
     """
