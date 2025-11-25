@@ -49,3 +49,9 @@ coverage.xml
 # Logs
 *.log
 logs/
+
+# Internal documentation (don't commit to PRs)
+CLAUDE.md
+session.md
+recovery-prompt.md
+pr-summary.md
