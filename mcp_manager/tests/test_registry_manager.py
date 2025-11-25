@@ -26,16 +26,13 @@ def test_registry_manager_init():
 def test_load_registries_with_custom(mock_registry_file):
     """Test loading registries with custom entries."""
     custom_config = {
-        "myregistry": {
-            "type": "api",
-            "url": "https://example.com/registry",
-            "enabled": True
-        }
+        "myregistry": {"type": "api", "url": "https://example.com/registry", "enabled": True}
     }
 
-    with patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(custom_config))):
-
+    with (
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(custom_config))),
+    ):
         manager = RegistryManager()
         assert "myregistry" in manager.registries
         assert manager.registries["myregistry"]["url"] == "https://example.com/registry"
@@ -43,11 +40,14 @@ def test_load_registries_with_custom(mock_registry_file):
 
 def test_add_registry():
     """Test adding a custom registry."""
-    with patch("pathlib.Path.exists", return_value=False), \
-         patch("builtins.open", mock_open()) as mock_file:
-
+    with (
+        patch("pathlib.Path.exists", return_value=False),
+        patch("builtins.open", mock_open()) as mock_file,
+    ):
         manager = RegistryManager()
-        manager.add_registry("test", "https://test.com/api", auth_key="secret123", description="Test registry")
+        manager.add_registry(
+            "test", "https://test.com/api", auth_key="secret123", description="Test registry"
+        )
 
         assert "test" in manager.registries
         assert manager.registries["test"]["url"] == "https://test.com/api"
@@ -58,16 +58,12 @@ def test_add_registry():
 
 def test_remove_registry_success():
     """Test removing a custom registry."""
-    custom_config = {
-        "custom": {
-            "type": "api",
-            "url": "https://custom.com"
-        }
-    }
+    custom_config = {"custom": {"type": "api", "url": "https://custom.com"}}
 
-    with patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(custom_config))) as mock_file:
-
+    with (
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(custom_config))),
+    ):
         manager = RegistryManager()
         result = manager.remove_registry("custom")
 
@@ -120,17 +116,15 @@ def test_fetch_from_api_registry_success():
     """Test fetching from API registry."""
     mock_response = MagicMock()
     mock_response.json.return_value = {
-        "servers": [
-            {"server": {"name": "test/server"}},
-            {"server": {"name": "another/server"}}
-        ]
+        "servers": [{"server": {"name": "test/server"}}, {"server": {"name": "another/server"}}]
     }
     mock_response.raise_for_status = MagicMock()
 
-    with patch("pathlib.Path.exists", return_value=False), \
-         patch("mcp_manager.registry_manager.REQUESTS_AVAILABLE", True), \
-         patch("mcp_manager.registry_manager.requests.get", return_value=mock_response):
-
+    with (
+        patch("pathlib.Path.exists", return_value=False),
+        patch("mcp_manager.registry_manager.REQUESTS_AVAILABLE", True),
+        patch("mcp_manager.registry_manager.requests.get", return_value=mock_response),
+    ):
         manager = RegistryManager()
         results = manager.fetch_from_registry("official", "test", limit=10)
 
@@ -143,18 +137,15 @@ def test_fetch_from_api_with_auth():
     mock_response.json.return_value = {"servers": []}
 
     custom_config = {
-        "private": {
-            "type": "api",
-            "url": "https://private.com/api",
-            "auth_key": "secret123"
-        }
+        "private": {"type": "api", "url": "https://private.com/api", "auth_key": "secret123"}
     }
 
-    with patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(custom_config))), \
-         patch("mcp_manager.registry_manager.REQUESTS_AVAILABLE", True), \
-         patch("mcp_manager.registry_manager.requests.get", return_value=mock_response) as mock_get:
-
+    with (
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(custom_config))),
+        patch("mcp_manager.registry_manager.REQUESTS_AVAILABLE", True),
+        patch("mcp_manager.registry_manager.requests.get", return_value=mock_response) as mock_get,
+    ):
         manager = RegistryManager()
         manager.fetch_from_registry("private", "test")
 
@@ -169,11 +160,12 @@ def test_fetch_from_api_with_corporate_ssl():
     mock_response = MagicMock()
     mock_response.json.return_value = {"servers": []}
 
-    with patch("pathlib.Path.exists", return_value=False), \
-         patch("mcp_manager.registry_manager.REQUESTS_AVAILABLE", True), \
-         patch("mcp_manager.registry_manager.get_ca_bundle", return_value="/corp.pem"), \
-         patch("mcp_manager.registry_manager.requests.get", return_value=mock_response) as mock_get:
-
+    with (
+        patch("pathlib.Path.exists", return_value=False),
+        patch("mcp_manager.registry_manager.REQUESTS_AVAILABLE", True),
+        patch("mcp_manager.registry_manager.get_ca_bundle", return_value="/corp.pem"),
+        patch("mcp_manager.registry_manager.requests.get", return_value=mock_response) as mock_get,
+    ):
         manager = RegistryManager()
         manager.fetch_from_registry("official", "")
 

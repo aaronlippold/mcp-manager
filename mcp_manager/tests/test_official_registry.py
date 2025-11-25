@@ -1,10 +1,7 @@
 """Tests for official registry integration."""
 
-import json
 import os
 from unittest.mock import MagicMock, patch
-
-import pytest
 
 from mcp_manager.official_registry import (
     fetch_official_registry,
@@ -18,22 +15,27 @@ def test_get_ca_bundle_with_ssl_cert_file():
     """Test CA bundle detection with SSL_CERT_FILE."""
     test_cert = "/tmp/test-cert.pem"
 
-    with patch("os.path.exists", return_value=True), \
-         patch.dict(os.environ, {"SSL_CERT_FILE": test_cert}):
-
+    with (
+        patch("os.path.exists", return_value=True),
+        patch.dict(os.environ, {"SSL_CERT_FILE": test_cert}),
+    ):
         bundle = get_ca_bundle()
         assert bundle == test_cert
 
 
 def test_get_ca_bundle_priority_order():
     """Test CA bundle checks in correct priority order."""
-    with patch("os.path.exists", return_value=True), \
-         patch.dict(os.environ, {
-             "REQUESTS_CA_BUNDLE": "/req.pem",
-             "CURL_CA_BUNDLE": "/curl.pem",
-             "SSL_CERT_FILE": "/ssl.pem"
-         }):
-
+    with (
+        patch("os.path.exists", return_value=True),
+        patch.dict(
+            os.environ,
+            {
+                "REQUESTS_CA_BUNDLE": "/req.pem",
+                "CURL_CA_BUNDLE": "/curl.pem",
+                "SSL_CERT_FILE": "/ssl.pem",
+            },
+        ),
+    ):
         bundle = get_ca_bundle()
         # Should return REQUESTS_CA_BUNDLE first (highest priority)
         assert bundle == "/req.pem"
@@ -52,14 +54,15 @@ def test_fetch_official_registry_success():
     mock_response.json.return_value = {
         "servers": [
             {"server": {"name": "test/server", "description": "Test"}},
-            {"server": {"name": "another/server", "description": "Another"}}
+            {"server": {"name": "another/server", "description": "Another"}},
         ]
     }
     mock_response.raise_for_status = MagicMock()
 
-    with patch("mcp_manager.official_registry.REQUESTS_AVAILABLE", True), \
-         patch("mcp_manager.official_registry.requests.get", return_value=mock_response):
-
+    with (
+        patch("mcp_manager.official_registry.REQUESTS_AVAILABLE", True),
+        patch("mcp_manager.official_registry.requests.get", return_value=mock_response),
+    ):
         servers = fetch_official_registry(limit=10)
         assert len(servers) == 2
 
@@ -76,12 +79,13 @@ def test_fetch_official_registry_with_corporate_ssl():
     mock_response = MagicMock()
     mock_response.json.return_value = {"servers": []}
 
-    with patch("mcp_manager.official_registry.REQUESTS_AVAILABLE", True), \
-         patch("mcp_manager.official_registry.get_ca_bundle", return_value="/corp.pem"), \
-         patch("mcp_manager.official_registry.requests.get", return_value=mock_response) as mock_get:
-
+    with (
+        patch("mcp_manager.official_registry.REQUESTS_AVAILABLE", True),
+        patch("mcp_manager.official_registry.get_ca_bundle", return_value="/corp.pem"),
+        patch("mcp_manager.official_registry.requests.get", return_value=mock_response) as mock_get,
+    ):
         fetch_official_registry.cache_clear()  # Clear cache
-        servers = fetch_official_registry(limit=5)
+        fetch_official_registry(limit=5)
 
         # Verify SSL cert was used
         mock_get.assert_called_once()
@@ -96,10 +100,7 @@ def test_parse_registry_server_docker():
             "name": "test/docker-server",
             "description": "Test Docker server",
             "repository": {"url": "https://github.com/test/repo"},
-            "packages": [{
-                "registryType": "oci",
-                "identifier": "docker.io/test/image:1.0.0"
-            }]
+            "packages": [{"registryType": "oci", "identifier": "docker.io/test/image:1.0.0"}],
         }
     }
 
@@ -119,10 +120,7 @@ def test_parse_registry_server_npm():
         "server": {
             "name": "test/npm-server",
             "description": "Test npm server",
-            "packages": [{
-                "registryType": "npm",
-                "identifier": "@test/package"
-            }]
+            "packages": [{"registryType": "npm", "identifier": "@test/package"}],
         }
     }
 
@@ -141,10 +139,7 @@ def test_parse_registry_server_pypi():
         "server": {
             "name": "test/python-server",
             "description": "Test Python server",
-            "packages": [{
-                "registryType": "pypi",
-                "identifier": "test-package"
-            }]
+            "packages": [{"registryType": "pypi", "identifier": "test-package"}],
         }
     }
 
@@ -164,14 +159,16 @@ def test_parse_registry_server_with_env_vars():
         "server": {
             "name": "test/server",
             "description": "Test",
-            "packages": [{
-                "registryType": "oci",
-                "identifier": "test/image",
-                "environmentVariables": [
-                    {"name": "API_KEY", "isSecret": True},
-                    {"name": "CONFIG_URL"}
-                ]
-            }]
+            "packages": [
+                {
+                    "registryType": "oci",
+                    "identifier": "test/image",
+                    "environmentVariables": [
+                        {"name": "API_KEY", "isSecret": True},
+                        {"name": "CONFIG_URL"},
+                    ],
+                }
+            ],
         }
     }
 
@@ -190,7 +187,7 @@ def test_parse_registry_server_remote():
         "server": {
             "name": "test/remote",
             "description": "Remote server",
-            "remotes": [{"type": "http", "url": "https://example.com"}]
+            "remotes": [{"type": "http", "url": "https://example.com"}],
         }
     }
 
@@ -206,10 +203,7 @@ def test_search_official_registry():
             "server": {
                 "name": "github/mcp",
                 "description": "GitHub MCP server",
-                "packages": [{
-                    "registryType": "oci",
-                    "identifier": "test/github"
-                }]
+                "packages": [{"registryType": "oci", "identifier": "test/github"}],
             }
         }
     ]
