@@ -10,6 +10,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+from . import __version__
 from .dependency_checker import check_dependencies
 from .health_checker import HealthChecker
 from .project_config import detect_project_type, get_template_for_project_type
@@ -31,6 +32,28 @@ app.add_typer(config_app, name="config", help="Manage client configuration")
 app.add_typer(registry_app, name="registry", help="Manage MCP server registries")
 
 console = Console()
+
+
+def version_callback(value: bool):
+    """Show version and exit."""
+    if value:
+        console.print(f"mcp-manager version {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def main_callback(
+    version: Optional[bool] = typer.Option(
+        None,
+        "--version",
+        "-v",
+        help="Show version and exit",
+        callback=version_callback,
+        is_eager=True,
+    )
+):
+    """MCP Manager - Manage Model Context Protocol servers."""
+    pass
 
 
 class ClientType(str, Enum):
