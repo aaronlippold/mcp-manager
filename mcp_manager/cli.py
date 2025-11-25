@@ -64,25 +64,72 @@ class ClientType(str, Enum):
 
 
 @app.command()
-def search(keyword: str):
+def search(
+    keyword: str,
+    source: str = typer.Option(
+        "builtin",
+        "--source",
+        "-s",
+        help="Search source: builtin, official, or all"
+    )
+):
     """
-    Search the online registry for servers matching the keyword.
+    Search for MCP servers matching the keyword.
+
+    Sources:
+    - builtin: Built-in curated servers (15 servers)
+    - official: Official MCP registry (100+ servers)
+    - all: Search both builtin and official
     """
-    matches = search_servers(keyword)
-    if not matches:
+    all_matches = []
+
+    # Search builtin registry
+    if source in ["builtin", "all"]:
+        builtin_matches = search_servers(keyword)
+        for server_name in builtin_matches:
+            info = get_server_info(server_name)
+            all_matches.append({
+                "name": server_name,
+                "description": info.description,
+                "maintainer": info.maintainer,
+                "source": "builtin"
+            })
+
+    # Search official registry
+    if source in ["official", "all"]:
+        from .official_registry import search_official_registry
+
+        official_matches = search_official_registry(keyword, limit=20)
+        for server_name, server_info in official_matches:
+            all_matches.append({
+                "name": server_name,
+                "description": server_info.description[:80],  # Truncate long descriptions
+                "maintainer": server_info.maintainer,
+                "source": "official"
+            })
+
+    if not all_matches:
         console.print(f"[red]No servers found matching:[/red] {keyword}")
+        console.print(f"[dim]Searched: {source}[/dim]")
         return
 
     table = Table(
-        title=f"Found {len(matches)} matching servers", show_header=True, header_style="bold magenta"
+        title=f"Found {len(all_matches)} matching server(s) in {source}",
+        show_header=True,
+        header_style="bold magenta"
     )
     table.add_column("Server", style="cyan")
     table.add_column("Description")
     table.add_column("Maintainer", style="green")
 
-    for server_name in matches:
-        info = get_server_info(server_name)
-        table.add_row(server_name, info.description, info.maintainer)
+    if source == "all":
+        table.add_column("Source", style="dim")
+
+    for match in all_matches:
+        if source == "all":
+            table.add_row(match["name"], match["description"], match["maintainer"], match["source"])
+        else:
+            table.add_row(match["name"], match["description"], match["maintainer"])
 
     console.print(table)
 
@@ -318,6 +365,11 @@ def list(
         "claude-desktop",
         "--client",
         help="Client type (cursor, claude-desktop, or claude-code)"
+    ),
+    show_source: bool = typer.Option(
+        False,
+        "--show-source",
+        help="Show whether server is from global config or project .mcp.json"
     )
 ):
     """
@@ -329,6 +381,13 @@ def list(
         console.print(f"[yellow]No MCP servers are currently installed for {client}.[/yellow]")
         return
 
+    # If show-source, check for project config
+    project_servers = set()
+    if show_source:
+        from .project_config import get_project_config
+        project_config = get_project_config()
+        project_servers = set(project_config.get("mcpServers", {}).keys())
+
     table = Table(
         title=f"Installed MCP Servers for {client}", show_header=True, header_style="bold magenta"
     )
@@ -336,8 +395,15 @@ def list(
     table.add_column("Description")
     table.add_column("Maintainer", style="green")
 
+    if show_source:
+        table.add_column("Source", style="dim")
+
     for server in installed_servers:
-        table.add_row(server["name"], server["description"], server["maintainer"])
+        if show_source:
+            source = "project" if server["name"] in project_servers else "global"
+            table.add_row(server["name"], server["description"], server["maintainer"], source)
+        else:
+            table.add_row(server["name"], server["description"], server["maintainer"])
 
     console.print(table)
 

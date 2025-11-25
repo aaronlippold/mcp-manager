@@ -48,12 +48,13 @@
 # name: test_search_command_no_match
   '''
   No servers found matching: nonexistent
+  Searched: builtin
   
   '''
 # ---
 # name: test_search_command_with_match
   '''
-                         Found 2 matching servers                        
+                   Found 2 matching server(s) in builtin                 
   ┏━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┓
   ┃ Server       ┃ Description                             ┃ Maintainer ┃
   ┡━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━┩
