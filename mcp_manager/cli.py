@@ -11,7 +11,9 @@ from rich.panel import Panel
 from rich.table import Table
 
 from .dependency_checker import check_dependencies
+from .health_checker import HealthChecker
 from .project_config import detect_project_type, get_template_for_project_type
+from .registry_manager import RegistryManager
 from .server_registry import (
     get_config_path,
     get_installed_servers,
@@ -24,7 +26,9 @@ from .validator import ConfigValidator
 
 app = typer.Typer()
 config_app = typer.Typer()
+registry_app = typer.Typer()
 app.add_typer(config_app, name="config", help="Manage client configuration")
+app.add_typer(registry_app, name="registry", help="Manage MCP server registries")
 
 console = Console()
 
@@ -398,6 +402,130 @@ def init(
     console.print("  1. Edit .mcp.json to customize servers")
     console.print("  2. Restart Claude Code/Desktop to load new config")
     console.print("  3. Optional: git add .mcp.json (to share with team)")
+
+
+@app.command()
+def health(
+    server: Optional[str] = typer.Option(None, help="Test specific server (tests all if not specified)"),
+    client: Optional[ClientType] = client_option,
+):
+    """
+    Test MCP server health and connectivity.
+    """
+    console.print(f"[bold]Testing MCP servers for {client.value}...[/bold]\n")
+
+    checker = HealthChecker(client.value)
+
+    if server:
+        # Test specific server - need to get its config
+        config_path = get_config_path(client.value)
+        if not config_path.exists():
+            console.print(f"[red]Config file not found:[/red] {config_path}")
+            raise typer.Exit(code=1)
+
+        with open(config_path) as f:
+            config = json.load(f)
+
+        server_config = config.get("mcpServers", {}).get(server)
+        if not server_config:
+            console.print(f"[red]Server '{server}' not found in configuration[/red]")
+            raise typer.Exit(code=1)
+
+        result = checker.test_server(server, server_config)
+        results = [result]
+    else:
+        # Test all servers
+        results = checker.test_all_servers()
+
+    if not results:
+        console.print("[yellow]No servers configured to test[/yellow]")
+        return
+
+    # Display results
+    for result in results:
+        status_color = "green" if result["status"] == "healthy" else "red"
+        console.print(f"[bold {status_color}]{result['name']}[/bold {status_color}]")
+
+        for check_name, passed, message in result["checks"]:
+            symbol = "✓" if passed else "✗"
+            color = "green" if passed else "red"
+            console.print(f"  [{color}]{symbol}[/{color}] {check_name}: {message}")
+
+        if result["startup_time"]:
+            console.print(f"  [cyan]⏱[/cyan] Startup time: {result['startup_time']}ms")
+
+        console.print()
+
+    # Summary
+    healthy = sum(1 for r in results if r["status"] == "healthy")
+    errors = sum(1 for r in results if r["status"] == "error")
+
+    summary = Panel(
+        f"Total: {len(results)} server(s)\n"
+        f"Healthy: {healthy}\n"
+        f"Errors: {errors}",
+        title="Health Check Summary",
+        border_style="green" if errors == 0 else "red"
+    )
+    console.print(summary)
+
+    if errors > 0:
+        raise typer.Exit(code=1)
+
+
+@registry_app.command("list")
+def registry_list():
+    """List all configured MCP registries."""
+    manager = RegistryManager()
+
+    table = Table(title="Configured MCP Registries", show_header=True, header_style="bold magenta")
+    table.add_column("Registry", style="cyan")
+    table.add_column("Type")
+    table.add_column("Description")
+    table.add_column("Status", style="green")
+
+    for name, config in manager.registries.items():
+        status = "✓ Enabled" if config.get("enabled", True) else "✗ Disabled"
+        table.add_row(
+            name,
+            config.get("type", "unknown"),
+            config.get("description", ""),
+            status
+        )
+
+    console.print(table)
+
+
+@registry_app.command("add")
+def registry_add(
+    name: str,
+    url: str,
+    auth_key: Optional[str] = typer.Option(None, help="API authentication key"),
+    description: Optional[str] = typer.Option(None, help="Registry description")
+):
+    """Add a custom MCP registry."""
+    manager = RegistryManager()
+    manager.add_registry(name, url, auth_key, description or f"Custom registry: {url}")
+
+    console.print(f"[green]✓[/green] Added registry: [cyan]{name}[/cyan]")
+    console.print(f"  URL: {url}")
+    if auth_key:
+        console.print("  Auth: Configured")
+
+
+@registry_app.command("remove")
+def registry_remove(name: str):
+    """Remove a custom registry."""
+    manager = RegistryManager()
+
+    if manager.remove_registry(name):
+        console.print(f"[green]✓[/green] Removed registry: [cyan]{name}[/cyan]")
+    else:
+        if name in ["builtin", "official"]:
+            console.print(f"[red]Cannot remove default registry:[/red] {name}")
+        else:
+            console.print(f"[yellow]Registry not found:[/yellow] {name}")
+        raise typer.Exit(code=1)
 
 
 def main():
