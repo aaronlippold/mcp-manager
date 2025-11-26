@@ -24,12 +24,9 @@ def mock_config():
             "github": {
                 "command": "docker",
                 "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"],
-                "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_test"}
+                "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_test"},
             },
-            "puppeteer": {
-                "command": "npx",
-                "args": ["-y", "@modelcontextprotocol/server-puppeteer"]
-            }
+            "puppeteer": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-puppeteer"]},
         }
     }
 
@@ -45,12 +42,13 @@ def test_validate_command_healthy_config(runner, mock_config):
     """Test validate command with healthy config."""
     mock_path = Path("/tmp/test.json")
 
-    with patch("mcp_manager.cli.get_config_path", return_value=mock_path), \
-         patch("mcp_manager.validator.get_config_path", return_value=mock_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mock_config))), \
-         patch("mcp_manager.dependency_checker.check_docker", return_value=(True, [])):
-
+    with (
+        patch("mcp_manager.cli.get_config_path", return_value=mock_path),
+        patch("mcp_manager.validator.get_config_path", return_value=mock_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(mock_config))),
+        patch("mcp_manager.dependency_checker.check_docker", return_value=(True, [])),
+    ):
         result = runner.invoke(app, ["validate", "--client", "claude-code"])
 
         assert result.exit_code in [0, 1]  # 0 if healthy, 1 if warnings
@@ -59,10 +57,11 @@ def test_validate_command_healthy_config(runner, mock_config):
 
 def test_init_command_python_project(runner):
     """Test init command for Python project."""
-    with patch("pathlib.Path.exists", return_value=False), \
-         patch("mcp_manager.cli.detect_project_type", return_value="python"), \
-         patch("builtins.open", mock_open()) as mock_file:
-
+    with (
+        patch("pathlib.Path.exists", return_value=False),
+        patch("mcp_manager.cli.detect_project_type", return_value="python"),
+        patch("builtins.open", mock_open()) as mock_file,
+    ):
         result = runner.invoke(app, ["init", "--template", "python"])
 
         assert result.exit_code == 0
@@ -82,10 +81,11 @@ def test_init_command_file_exists(runner):
 
 def test_init_command_with_force(runner):
     """Test init command with --force flag."""
-    with patch("pathlib.Path.exists", return_value=True), \
-         patch("mcp_manager.cli.detect_project_type", return_value="python"), \
-         patch("builtins.open", mock_open()):
-
+    with (
+        patch("pathlib.Path.exists", return_value=True),
+        patch("mcp_manager.cli.detect_project_type", return_value="python"),
+        patch("builtins.open", mock_open()),
+    ):
         result = runner.invoke(app, ["init", "--force"])
 
         assert result.exit_code == 0
@@ -103,13 +103,10 @@ def test_registry_list_command(runner):
 
 def test_registry_add_command(runner):
     """Test registry add command."""
-    with patch("builtins.open", mock_open()), \
-         patch("pathlib.Path.exists", return_value=False):
-
-        result = runner.invoke(app, [
-            "registry", "add", "custom", "https://example.com/registry",
-            "--auth-key", "secret123"
-        ])
+    with patch("builtins.open", mock_open()), patch("pathlib.Path.exists", return_value=False):
+        result = runner.invoke(
+            app, ["registry", "add", "custom", "https://example.com/registry", "--auth-key", "secret123"]
+        )
 
         assert result.exit_code == 0
         assert "Added registry" in result.output
@@ -120,9 +117,10 @@ def test_registry_remove_command(runner):
     """Test registry remove command."""
     custom_config = {"custom": {"type": "api", "url": "https://example.com"}}
 
-    with patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(custom_config))):
-
+    with (
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(custom_config))),
+    ):
         result = runner.invoke(app, ["registry", "remove", "custom"])
 
         assert result.exit_code == 0
@@ -162,11 +160,12 @@ def test_list_with_show_source(runner, mock_config):
     """Test list command with --show-source flag."""
     mock_path = Path("/tmp/test.json")
 
-    with patch("mcp_manager.cli.get_config_path", return_value=mock_path), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("builtins.open", mock_open(read_data=json.dumps(mock_config))), \
-         patch("mcp_manager.project_config.get_project_config", return_value={"mcpServers": {}}):
-
+    with (
+        patch("mcp_manager.cli.get_config_path", return_value=mock_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(mock_config))),
+        patch("mcp_manager.project_config.get_project_config", return_value={"mcpServers": {}}),
+    ):
         result = runner.invoke(app, ["list", "--show-source"])
 
         assert result.exit_code == 0
@@ -176,7 +175,7 @@ def test_list_with_show_source(runner, mock_config):
 
 def test_batch_install(runner):
     """Test installing multiple servers at once."""
-    result = runner.invoke(app, ["install", "nonexistent1", "nonexistent2"])
+    result = runner.invoke(app, ["install", "--server", "nonexistent1", "--server", "nonexistent2"])
 
     assert result.exit_code == 0
     assert "Installing nonexistent1" in result.output

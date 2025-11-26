@@ -178,7 +178,11 @@ def info(server_name: str):
 
 @app.command()
 def install(
-    server_names: List[str],
+    server: List[str] = typer.Option(
+        ...,
+        "--server",
+        help="Server(s) to install (can specify multiple: --server github --server brave-search)"
+    ),
     client: str = typer.Option(
         "claude-desktop", "--client", help="Client type (cursor, claude-desktop, or claude-code)"
     ),
@@ -187,10 +191,10 @@ def install(
     Install one or more servers for the specified client.
 
     Examples:
-      mcp-manager install github
-      mcp-manager install github brave-search playwright-mcp
+      mcp-manager install --server github
+      mcp-manager install --server github --server brave-search --client claude-code
     """
-    for server_name in server_names:
+    for server_name in server:
         console.print(f"\n[bold]Installing {server_name}...[/bold]")
         _install_single_server(server_name, client)
 
@@ -853,14 +857,21 @@ def user_config_remove_location(path: str):
 @user_config_app.command("set-defaults")
 def user_config_set_defaults(
     project_type: str,
-    servers: List[str],
+    servers: str,
 ):
-    """Set default MCP servers for a project type."""
+    """
+    Set default MCP servers for a project type.
+
+    Args:
+        project_type: Project type (python, nuxt, vue, etc.)
+        servers: Comma-separated server names (e.g., "github,brave-search,playwright-mcp")
+    """
     config = UserConfig()
-    config.set_project_type_defaults(project_type, servers)
+    server_list = [s.strip() for s in servers.split(",")]
+    config.set_project_type_defaults(project_type, server_list)
 
     console.print(f"[green]✓[/green] Set defaults for [cyan]{project_type}[/cyan]:")
-    for server in servers:
+    for server in server_list:
         console.print(f"  • {server}")
 
 

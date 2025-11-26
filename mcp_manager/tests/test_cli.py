@@ -73,7 +73,7 @@ def test_info_command_playwright(runner: CliRunner, snapshot: SnapshotAssertion)
 
 def test_install_command_nonexisting(runner: CliRunner, snapshot: SnapshotAssertion) -> None:
     """Test installing a non-existing server"""
-    result = runner.invoke(app, ["install", "nonexistent"])
+    result = runner.invoke(app, ["install", "--server", "nonexistent"])
     assert result.exit_code == 0
     assert result.output == snapshot
 
@@ -96,7 +96,7 @@ def test_dependency_check_playwright(
         # Mock Node.js and npm as not installed
         mock_which.side_effect = lambda cmd: None if cmd in ["node", "npm"] else "/usr/bin/" + cmd
 
-        result = runner.invoke(app, ["install", "playwright", "--client", "claude-desktop"])
+        result = runner.invoke(app, ["install", "--server", "playwright", "--client", "claude-desktop"])
         assert result.exit_code == 0
         assert "Missing required dependencies" in result.output
         assert result.output == snapshot
