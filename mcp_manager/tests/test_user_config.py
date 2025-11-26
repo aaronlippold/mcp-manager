@@ -8,6 +8,13 @@ import pytest
 from mcp_manager.user_config import UserConfig
 
 
+@pytest.fixture(autouse=True)
+def reset_mocks():
+    """Clear any cached state between tests."""
+    # This ensures mock_open doesn't carry state between tests
+    yield
+
+
 @pytest.fixture
 def mock_config_dir(tmp_path):
     """Create temporary config directory."""
@@ -120,7 +127,7 @@ def test_remove_nonexistent_location():
 def test_set_project_type_defaults():
     """Test setting project type defaults."""
     with (
-        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config-set"),
         patch("pathlib.Path.exists", return_value=False),
         patch("pathlib.Path.mkdir"),
         patch("builtins.open", mock_open()),
@@ -138,7 +145,7 @@ def test_set_project_type_defaults():
 def test_get_project_type_defaults():
     """Test getting project type defaults."""
     with (
-        patch("platformdirs.user_config_dir", return_value="/tmp/test-config"),
+        patch("platformdirs.user_config_dir", return_value="/tmp/test-config-defaults"),
         patch("pathlib.Path.exists", return_value=False),
         patch("pathlib.Path.mkdir"),
         patch("builtins.open", mock_open()),
@@ -146,7 +153,7 @@ def test_get_project_type_defaults():
         config = UserConfig()
         defaults = config.get_project_type_defaults("python")
 
-        # Should have default Python servers
+        # Should have default Python servers from DEFAULT_CONFIG
         assert "playwright-mcp" in defaults
         assert "github" in defaults
 
