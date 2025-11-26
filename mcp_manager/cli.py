@@ -178,10 +178,10 @@ def info(server_name: str):
 
 @app.command()
 def install(
-    server: List[str] = typer.Option(
+    server: List[str] = typer.Option(  # noqa: B008
         ...,
         "--server",
-        help="Server(s) to install (can specify multiple: --server github --server brave-search)"
+        help="Server(s) to install (can specify multiple: --server github --server brave-search)",
     ),
     client: str = typer.Option(
         "claude-desktop", "--client", help="Client type (cursor, claude-desktop, or claude-code)"
