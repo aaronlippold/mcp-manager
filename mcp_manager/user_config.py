@@ -1,5 +1,6 @@
 """User configuration management with platformdirs."""
 
+import copy
 import json
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -49,8 +50,8 @@ class UserConfig:
             try:
                 with open(self.config_file) as f:
                     user_config = json.load(f)
-                    # Merge with defaults (user config takes precedence)
-                    config = self.DEFAULT_CONFIG.copy()
+                    # Merge with defaults (user config takes precedence) - use deep copy!
+                    config = copy.deepcopy(self.DEFAULT_CONFIG)
                     config.update(user_config)
                     return config
             except Exception:
@@ -59,7 +60,7 @@ class UserConfig:
 
         # First time - create with defaults
         self.save_config(self.DEFAULT_CONFIG)
-        return self.DEFAULT_CONFIG.copy()
+        return copy.deepcopy(self.DEFAULT_CONFIG)  # Deep copy to prevent mutation
 
     def save_config(self, config: Optional[Dict] = None):
         """Save configuration to file."""
