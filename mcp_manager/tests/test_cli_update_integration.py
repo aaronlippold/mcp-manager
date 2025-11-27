@@ -18,9 +18,10 @@ def test_callback_checks_for_updates_when_enabled(runner):
     """Test callback checks for updates when enabled in config."""
     mock_config = {"check_for_updates": True}
 
-    with patch("mcp_manager.cli.UserConfig") as mock_user_config, \
-         patch("mcp_manager.cli.check_for_updates", return_value=(True, "0.4.0")) as mock_check:
-
+    with (
+        patch("mcp_manager.cli.UserConfig") as mock_user_config,
+        patch("mcp_manager.cli.check_for_updates", return_value=(True, "0.4.0")) as mock_check,
+    ):
         # Mock UserConfig to return our config
         mock_instance = mock_user_config.return_value
         mock_instance.config = mock_config
@@ -37,9 +38,10 @@ def test_callback_skips_check_when_disabled(runner):
     """Test callback skips update check when disabled."""
     mock_config = {"check_for_updates": False}
 
-    with patch("mcp_manager.cli.UserConfig") as mock_user_config, \
-         patch("mcp_manager.cli.check_for_updates") as mock_check:
-
+    with (
+        patch("mcp_manager.cli.UserConfig") as mock_user_config,
+        patch("mcp_manager.cli.check_for_updates"),
+    ):
         mock_instance = mock_user_config.return_value
         mock_instance.config = mock_config
 
@@ -54,10 +56,11 @@ def test_callback_shows_update_notification(runner):
     """Test update notification is displayed."""
     mock_config = {"check_for_updates": True}
 
-    with patch("mcp_manager.cli.UserConfig") as mock_user_config, \
-         patch("mcp_manager.cli.check_for_updates", return_value=(True, "0.5.0")), \
-         patch("mcp_manager.cli.get_update_message", return_value="UPDATE AVAILABLE"):
-
+    with (
+        patch("mcp_manager.cli.UserConfig") as mock_user_config,
+        patch("mcp_manager.cli.check_for_updates", return_value=(True, "0.5.0")),
+        patch("mcp_manager.cli.get_update_message", return_value="UPDATE AVAILABLE"),
+    ):
         mock_instance = mock_user_config.return_value
         mock_instance.config = mock_config
 
@@ -71,9 +74,10 @@ def test_callback_no_notification_when_up_to_date(runner):
     """Test no notification when already on latest version."""
     mock_config = {"check_for_updates": True}
 
-    with patch("mcp_manager.cli.UserConfig") as mock_user_config, \
-         patch("mcp_manager.cli.check_for_updates", return_value=(False, "0.3.0")):
-
+    with (
+        patch("mcp_manager.cli.UserConfig") as mock_user_config,
+        patch("mcp_manager.cli.check_for_updates", return_value=(False, "0.3.0")),
+    ):
         mock_instance = mock_user_config.return_value
         mock_instance.config = mock_config
 
@@ -88,9 +92,10 @@ def test_callback_handles_check_failure_gracefully(runner):
     """Test callback handles update check failures gracefully."""
     mock_config = {"check_for_updates": True}
 
-    with patch("mcp_manager.cli.UserConfig") as mock_user_config, \
-         patch("mcp_manager.cli.check_for_updates", return_value=(False, None)):
-
+    with (
+        patch("mcp_manager.cli.UserConfig") as mock_user_config,
+        patch("mcp_manager.cli.check_for_updates", return_value=(False, None)),
+    ):
         mock_instance = mock_user_config.return_value
         mock_instance.config = mock_config
 
@@ -103,11 +108,12 @@ def test_callback_handles_check_failure_gracefully(runner):
 
 def test_user_config_has_update_settings(runner):
     """Test user config includes update check settings."""
-    with patch("platformdirs.user_config_dir", return_value="/tmp/test"), \
-         patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open"):
-
+    with (
+        patch("platformdirs.user_config_dir", return_value="/tmp/test"),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open"),
+    ):
         from mcp_manager.user_config import UserConfig
 
         config = UserConfig()

@@ -1,6 +1,5 @@
 """Check for package updates from PyPI."""
 
-import json
 import time
 from pathlib import Path
 from typing import Optional, Tuple
@@ -34,11 +33,7 @@ def get_latest_version() -> Optional[str]:
         ca_bundle = get_ca_bundle()
         verify = ca_bundle if ca_bundle else True
 
-        response = requests.get(
-            "https://pypi.org/pypi/mcp-manager/json",
-            timeout=5,
-            verify=verify
-        )
+        response = requests.get("https://pypi.org/pypi/mcp-manager/json", timeout=5, verify=verify)
         response.raise_for_status()
         data = response.json()
         return data["info"]["version"]

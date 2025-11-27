@@ -225,3 +225,49 @@ From upstream project:
 - Include tests for new features
 - Update README with new commands/servers
 - Pass pre-commit hooks before submitting
+
+## Software Quality Standards
+
+- **WE DO NOT COMMIT BROKEN CODE EVER**
+- Always run all linting and tests before committing
+- Fix ALL linting issues - no exceptions
+- All tests must pass before any commit
+- **ALWAYS FIND AND FIX ROOT CAUSES** - Never work around or "test around" problems
+- **ROOT CAUSE ANALYSIS MANDATORY** - For every test failure, determine if it's test issue, code issue, or fixture issue
+- **FIX THE ACTUAL PROBLEM** - Never test around bugs or failures
+- Build reliable, stable systems with thorough and trustworthy tests
+- If tests are failing, fix the underlying issue rather than modifying tests to pass
+- NEVER weaken tests just to make them pass - this removes their value
+- If you believe test assertions need to be relaxed, ALWAYS ASK first
+
+## Git and File Management Policy
+
+- **NEVER EVER USE `git add -A` OR `git add .` OR `git add -u` - ABSOLUTELY FORBIDDEN**
+- **ALWAYS run `git status` first to examine what files have changed**
+- **ALWAYS add specific files one by one with `git add <filename>`**
+- **Group related files together in logical commits**
+- **File removal**: Use `git rm` for tracked files, `rm -f` for untracked files
+
+## Git Commit Message Policy
+
+- NEVER use Claude Code generated signatures in commit messages
+- Do NOT include: "🤖 Generated with [Claude Code](https://claude.ai/code)"
+- Do NOT include: "Co-Authored-By: Claude <noreply@anthropic.com>"
+- ALWAYS use: "Authored by: Aaron Lippold <lippold@gmail.com>"
+- Organization policy requires human authorship attribution only
+
+## Project Context Management
+
+- Maintain files like `recovery-prompt.md`, `session.md`, and `pr-summary.md` in projects
+- These files are essential for maintaining context, progress, and continuity
+- Do not delete these files even if they appear unused
+- Do not commit these files to git, but keep them in the project directory
+- Use these files to help maintain state and context across multiple sessions
+
+## Enhanced Multi-Project Workflow (memcord)
+
+- Use memcord for focused project context management across large-scale work
+- Create focused memory slots: `memcord_name "project-deliverable"`
+- Anti-scope-creep rule: One memcord slot = one committable deliverable
+- Context switching: Load appropriate slot before starting work
+- Key commands: memcord_save_progress, memcord_search, memcord_query

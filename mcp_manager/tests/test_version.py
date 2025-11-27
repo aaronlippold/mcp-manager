@@ -19,6 +19,7 @@ def test_version_fallback_on_error():
     with patch("importlib.metadata.version", side_effect=Exception("Not installed")):
         # Reload to trigger fallback
         import importlib
+
         importlib.reload(mcp_manager)
 
         # Should still have version (fallback)

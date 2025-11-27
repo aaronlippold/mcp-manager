@@ -12,9 +12,11 @@ from mcp_manager.project_scanner import ProjectInfo, ProjectScanner
 @pytest.fixture(autouse=True)
 def mock_platformdirs():
     """Mock platformdirs for all tests to prevent real file creation."""
-    with patch("mcp_manager.user_config.user_config_dir", return_value="/tmp/test-mcp-manager"), \
-         patch("mcp_manager.setup_helper.user_config_dir", return_value="/tmp/test-mcp-manager"), \
-         patch("mcp_manager.registry_manager.user_config_dir", return_value="/tmp/test-mcp-manager"):
+    with (
+        patch("mcp_manager.user_config.user_config_dir", return_value="/tmp/test-mcp-manager"),
+        patch("mcp_manager.setup_helper.user_config_dir", return_value="/tmp/test-mcp-manager"),
+        patch("mcp_manager.registry_manager.user_config_dir", return_value="/tmp/test-mcp-manager"),
+    ):
         yield
 
 

@@ -3,8 +3,6 @@
 import subprocess
 from unittest.mock import patch
 
-import pytest
-
 from mcp_manager.dependency_checker import check_dependencies, check_docker, check_nodejs_npm, check_uv
 
 
@@ -27,8 +25,7 @@ def test_check_nodejs_npm_missing():
 
 def test_check_docker_installed_and_running():
     """Test when Docker is installed and running."""
-    with patch("shutil.which", return_value="/usr/bin/docker"), \
-         patch("subprocess.run"):
+    with patch("shutil.which", return_value="/usr/bin/docker"), patch("subprocess.run"):
         installed, missing = check_docker()
         assert installed is True
         assert len(missing) == 0
@@ -44,8 +41,10 @@ def test_check_docker_not_installed():
 
 def test_check_docker_daemon_not_running():
     """Test when Docker installed but daemon not running."""
-    with patch("shutil.which", return_value="/usr/bin/docker"), \
-         patch("subprocess.run", side_effect=subprocess.CalledProcessError(1, "docker")):
+    with (
+        patch("shutil.which", return_value="/usr/bin/docker"),
+        patch("subprocess.run", side_effect=subprocess.CalledProcessError(1, "docker")),
+    ):
         installed, missing = check_docker()
         assert installed is False
         assert "Docker daemon" in missing[0]
@@ -53,8 +52,7 @@ def test_check_docker_daemon_not_running():
 
 def test_check_uv_installed():
     """Test when uvx is installed and working."""
-    with patch("shutil.which", return_value="/usr/bin/uvx"), \
-         patch("subprocess.run"):
+    with patch("shutil.which", return_value="/usr/bin/uvx"), patch("subprocess.run"):
         installed, missing = check_uv()
         assert installed is True
         assert len(missing) == 0
@@ -70,8 +68,10 @@ def test_check_uv_not_installed():
 
 def test_check_uv_installed_but_broken():
     """Test when uvx installed but not working."""
-    with patch("shutil.which", return_value="/usr/bin/uvx"), \
-         patch("subprocess.run", side_effect=subprocess.CalledProcessError(1, "uvx")):
+    with (
+        patch("shutil.which", return_value="/usr/bin/uvx"),
+        patch("subprocess.run", side_effect=subprocess.CalledProcessError(1, "uvx")),
+    ):
         installed, missing = check_uv()
         assert installed is False
         assert "not working" in missing[0]
@@ -87,16 +87,14 @@ def test_check_dependencies_nodejs():
 
 def test_check_dependencies_docker():
     """Test checking Docker dependency."""
-    with patch("shutil.which", return_value="/usr/bin/docker"), \
-         patch("subprocess.run"):
+    with patch("shutil.which", return_value="/usr/bin/docker"), patch("subprocess.run"):
         installed, missing = check_dependencies(["Docker"])
         assert installed is True
 
 
 def test_check_dependencies_uv():
     """Test checking uv/uvx dependencies."""
-    with patch("shutil.which", return_value="/usr/bin/uvx"), \
-         patch("subprocess.run"):
+    with patch("shutil.which", return_value="/usr/bin/uvx"), patch("subprocess.run"):
         installed, missing = check_dependencies(["Python", "uv", "uvx"])
         assert installed is True
         # Should only check once even though 3 deps listed
@@ -105,13 +103,13 @@ def test_check_dependencies_uv():
 
 def test_check_dependencies_mixed():
     """Test checking multiple dependency types."""
+
     def mock_which(cmd):
         if cmd in ["docker", "node", "npm", "uvx"]:
             return f"/usr/bin/{cmd}"
         return None
 
-    with patch("shutil.which", side_effect=mock_which), \
-         patch("subprocess.run"):
+    with patch("shutil.which", side_effect=mock_which), patch("subprocess.run"):
         installed, missing = check_dependencies(["Docker", "Node.js", "npm", "Python", "uv"])
         assert installed is True
         assert len(missing) == 0
@@ -135,8 +133,10 @@ def test_check_dependencies_deduplication():
 
 def test_check_uv_timeout():
     """Test when uvx check times out."""
-    with patch("shutil.which", return_value="/usr/bin/uvx"), \
-         patch("subprocess.run", side_effect=subprocess.TimeoutExpired("uvx", 5)):
+    with (
+        patch("shutil.which", return_value="/usr/bin/uvx"),
+        patch("subprocess.run", side_effect=subprocess.TimeoutExpired("uvx", 5)),
+    ):
         installed, missing = check_uv()
         assert installed is False
         assert "not working" in missing[0]

@@ -1,10 +1,7 @@
 """Tests for update checker module."""
 
 import time
-from pathlib import Path
 from unittest.mock import MagicMock, mock_open, patch
-
-import pytest
 
 from mcp_manager.update_checker import (
     check_for_updates,
@@ -37,9 +34,10 @@ def test_get_latest_version_success():
     mock_response.json.return_value = {"info": {"version": "0.4.0"}}
     mock_response.raise_for_status = MagicMock()
 
-    with patch("mcp_manager.update_checker.REQUESTS_AVAILABLE", True), \
-         patch("mcp_manager.update_checker.requests.get", return_value=mock_response):
-
+    with (
+        patch("mcp_manager.update_checker.REQUESTS_AVAILABLE", True),
+        patch("mcp_manager.update_checker.requests.get", return_value=mock_response),
+    ):
         version = get_latest_version()
         assert version == "0.4.0"
 
@@ -53,18 +51,17 @@ def test_get_latest_version_no_requests():
 
 def test_get_latest_version_error():
     """Test handling PyPI API errors."""
-    with patch("mcp_manager.update_checker.REQUESTS_AVAILABLE", True), \
-         patch("mcp_manager.update_checker.requests.get", side_effect=Exception("API Error")):
-
+    with (
+        patch("mcp_manager.update_checker.REQUESTS_AVAILABLE", True),
+        patch("mcp_manager.update_checker.requests.get", side_effect=Exception("API Error")),
+    ):
         version = get_latest_version()
         assert version is None
 
 
 def test_should_check_for_updates_no_timestamp():
     """Test when no previous check timestamp exists."""
-    with patch("pathlib.Path.exists", return_value=False), \
-         patch("pathlib.Path.mkdir"):
-
+    with patch("pathlib.Path.exists", return_value=False), patch("pathlib.Path.mkdir"):
         assert should_check_for_updates() is True
 
 
@@ -72,10 +69,11 @@ def test_should_check_for_updates_old_timestamp():
     """Test when last check was >24 hours ago."""
     old_timestamp = time.time() - (25 * 3600)  # 25 hours ago
 
-    with patch("pathlib.Path.exists", return_value=True), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open(read_data=str(old_timestamp))):
-
+    with (
+        patch("pathlib.Path.exists", return_value=True),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open(read_data=str(old_timestamp))),
+    ):
         assert should_check_for_updates(check_interval_hours=24) is True
 
 
@@ -83,18 +81,17 @@ def test_should_check_for_updates_recent():
     """Test when last check was recent."""
     recent_timestamp = time.time() - (1 * 3600)  # 1 hour ago
 
-    with patch("pathlib.Path.exists", return_value=True), \
-         patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open(read_data=str(recent_timestamp))):
-
+    with (
+        patch("pathlib.Path.exists", return_value=True),
+        patch("pathlib.Path.mkdir"),
+        patch("builtins.open", mock_open(read_data=str(recent_timestamp))),
+    ):
         assert should_check_for_updates(check_interval_hours=24) is False
 
 
 def test_record_update_check():
     """Test recording update check timestamp."""
-    with patch("pathlib.Path.mkdir"), \
-         patch("builtins.open", mock_open()) as mock_file:
-
+    with patch("pathlib.Path.mkdir"), patch("builtins.open", mock_open()) as mock_file:
         record_update_check()
 
         # Should have written timestamp
@@ -106,11 +103,12 @@ def test_record_update_check():
 
 def test_check_for_updates_available():
     """Test when update is available."""
-    with patch("mcp_manager.update_checker.should_check_for_updates", return_value=True), \
-         patch("mcp_manager.update_checker.get_latest_version", return_value="0.4.0"), \
-         patch("mcp_manager.update_checker.record_update_check"), \
-         patch("mcp_manager.update_checker.__version__", "0.3.0"):
-
+    with (
+        patch("mcp_manager.update_checker.should_check_for_updates", return_value=True),
+        patch("mcp_manager.update_checker.get_latest_version", return_value="0.4.0"),
+        patch("mcp_manager.update_checker.record_update_check"),
+        patch("mcp_manager.update_checker.__version__", "0.3.0"),
+    ):
         available, latest = check_for_updates()
 
         assert available is True
@@ -119,11 +117,12 @@ def test_check_for_updates_available():
 
 def test_check_for_updates_not_available():
     """Test when no update available."""
-    with patch("mcp_manager.update_checker.should_check_for_updates", return_value=True), \
-         patch("mcp_manager.update_checker.get_latest_version", return_value="0.3.0"), \
-         patch("mcp_manager.update_checker.record_update_check"), \
-         patch("mcp_manager.update_checker.__version__", "0.3.0"):
-
+    with (
+        patch("mcp_manager.update_checker.should_check_for_updates", return_value=True),
+        patch("mcp_manager.update_checker.get_latest_version", return_value="0.3.0"),
+        patch("mcp_manager.update_checker.record_update_check"),
+        patch("mcp_manager.update_checker.__version__", "0.3.0"),
+    ):
         available, latest = check_for_updates()
 
         assert available is False
@@ -141,10 +140,11 @@ def test_check_for_updates_skip_recent():
 
 def test_check_for_updates_force():
     """Test forcing update check."""
-    with patch("mcp_manager.update_checker.get_latest_version", return_value="0.4.0"), \
-         patch("mcp_manager.update_checker.record_update_check"), \
-         patch("mcp_manager.update_checker.__version__", "0.3.0"):
-
+    with (
+        patch("mcp_manager.update_checker.get_latest_version", return_value="0.4.0"),
+        patch("mcp_manager.update_checker.record_update_check"),
+        patch("mcp_manager.update_checker.__version__", "0.3.0"),
+    ):
         available, latest = check_for_updates(force=True)
 
         assert available is True
