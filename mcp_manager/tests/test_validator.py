@@ -279,3 +279,20 @@ def test_validator_empty_config(mock_path):
         assert result.servers_checked == 0
         assert len(result.errors) == 0
         assert result.is_healthy
+
+
+def test_validator_no_mcp_servers_section(mock_path):
+    """Test config without mcpServers section at all."""
+    config = {"someOtherKey": "value"}
+
+    with (
+        patch("mcp_manager.validator.get_config_path", return_value=mock_path),
+        patch("pathlib.Path.exists", return_value=True),
+        patch("builtins.open", mock_open(read_data=json.dumps(config))),
+    ):
+        validator = ConfigValidator("claude-desktop")
+        result = validator.validate()
+
+        # Should have warning about missing mcpServers
+        assert len(result.warnings) >= 1
+        assert any("mcpServers" in w["message"] for w in result.warnings)
