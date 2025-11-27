@@ -91,7 +91,9 @@ def test_dependency_check_playwright(
 
     # Mock custom path file to not exist
     custom_path = Path(Path.home() / ".mcp_manager_claude_config")
-    with patch("pathlib.Path.exists") as mock_exists:
+    with patch("pathlib.Path.exists") as mock_exists, \
+         patch("mcp_manager.cli.check_for_updates", return_value=(False, None)), \
+         patch("mcp_manager.cli.UserConfig"):
         mock_exists.side_effect = lambda p: isinstance(p, Path) and str(p) != str(custom_path)
         # Mock Node.js and npm as not installed
         mock_which.side_effect = lambda cmd: None if cmd in ["node", "npm"] else "/usr/bin/" + cmd

@@ -25,6 +25,7 @@ from .server_registry import (
     search_servers,
 )
 from .setup_helper import ORGANIZATION_PATTERNS, SetupHelper
+from .update_checker import check_for_updates, get_update_message
 from .user_config import UserConfig
 from .validator import ConfigValidator
 
@@ -37,6 +38,18 @@ app.add_typer(registry_app, name="registry", help="Manage MCP server registries"
 app.add_typer(user_config_app, name="user-config", help="Manage user preferences and defaults")
 
 console = Console()
+
+
+@app.callback()
+def main_callback():
+    """Check for updates before running commands."""
+    user_config = UserConfig()
+
+    if user_config.config.get("check_for_updates", True):
+        update_available, latest = check_for_updates()
+
+        if update_available and latest:
+            console.print(f"\n[yellow]{get_update_message(latest)}[/yellow]\n")
 
 
 # Version command instead of callback (typer 0.14 compatibility)

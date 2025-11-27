@@ -14,6 +14,8 @@ class UserConfig:
     DEFAULT_CONFIG = {
         "default_client": "claude-code",
         "preferred_pattern": "recommended",
+        "check_for_updates": True,
+        "update_check_interval_hours": 24,
         "project_locations": [],
         "project_type_defaults": {
             "nuxt": ["playwright-mcp", "brave-search", "github"],
