@@ -19,21 +19,51 @@ A CLI tool that makes MCP server management across Claude Desktop, Cursor, and m
 
 ## 🛠️ Available Commands
 
+### Core Commands
 | Command | Description |
 |---------|-------------|
-| `search <keyword>` | Search for available MCP servers matching the keyword |
+| `version` | Show mcp-manager version |
+| `search <keyword>` | Search for available MCP servers |
 | `info <server-name>` | Display detailed information about a specific server |
-| `install <server-name> [--client=claude-desktop\|cursor\|claude-code]` | Install an MCP server for a specific client |
-| `uninstall <server-name> [--client=claude-desktop\|cursor\|claude-code]` | Remove an installed server |
-| `list [--client]` | List all installed MCP servers |
-| `validate [--client]` | Validate configuration and detect issues (npx deprecation, missing dependencies) |
-| `init [--template] [--force]` | Initialize project-specific .mcp.json configuration |
-| `health [--server] [--client]` | Test MCP server health and connectivity |
+| `install --server <name> [--client]` | Install one or more MCP servers (can repeat --server) |
+| `uninstall <server-name> [--client]` | Remove an installed server |
+| `list [--client] [--show-source]` | List installed servers (optionally show global vs project) |
+
+### Validation & Health
+| Command | Description |
+|---------|-------------|
+| `validate [--client]` | Validate configuration and detect issues |
+| `health [--server] [--client]` | Test MCP server connectivity and startup times |
+
+### Project Management
+| Command | Description |
+|---------|-------------|
+| `init [--template] [--force] [--use-defaults]` | Initialize project-specific .mcp.json |
+| `setup [--project-dir] [--client]` | Interactive wizard to analyze and optimize MCP setup |
+| `scan [--directory] [--recursive]` | Scan directories for projects and analyze MCP configs |
+| `apply-defaults [--project-type] [--dry-run\|--execute]` | Bulk apply MCP configurations to projects |
+
+### Configuration
+| Command | Description |
+|---------|-------------|
+| `config path [--client]` | Show current client config file path |
+| `config set-path <path> [--client]` | Set a new path for the client config file |
+
+### Registry Management
+| Command | Description |
+|---------|-------------|
 | `registry list` | List all configured registries (builtin, official, custom) |
 | `registry add <name> <url> [--auth-key]` | Add a custom MCP registry |
 | `registry remove <name>` | Remove a custom registry |
-| `config path [--client=claude-desktop\|cursor\|claude-code]` | Show current client config file path |
-| `config set-path <new-path> [--client=claude-desktop\|cursor\|claude-code]` | Set a new path for the client config file |
+
+### User Preferences
+| Command | Description |
+|---------|-------------|
+| `user-config show` | Display current user configuration and defaults |
+| `user-config add-location <path>` | Add a project directory to scan |
+| `user-config remove-location <path>` | Remove a project directory |
+| `user-config set-defaults <type> <servers>` | Set default servers for project type (comma-separated) |
+| `user-config get-defaults <type>` | Show default servers for project type |
 
 ## 🔌 Available Servers
 
@@ -78,16 +108,32 @@ A CLI tool that makes MCP server management across Claude Desktop, Cursor, and m
 
 ## 🎯 Features
 
-- 🔍 Smart server discovery and search
+### Core Functionality
+- 🔍 Smart server discovery and search (15 built-in + 100+ from official registry)
 - 🔒 Secure configuration management
-- 🔄 Automatic dependency checking
-- 🛡️ Client-specific installation options
+- 🔄 Automatic dependency checking (Docker, Node.js, Python/uv)
+- 🛡️ Support for 7 MCP clients (Claude Desktop/Code, Cursor, Codex, Cline, Continue, VS Code)
 - 📝 Detailed server information and documentation
+- 🐍 Python/uvx runtime support (faster, more stable than npx)
+
+### Validation & Health
 - ✅ Configuration validation with npx deprecation warnings
-- 🏢 Corporate SSL certificate support (GlobalProtect, Zscaler)
+- 🏥 Health checks (test connectivity, measure startup times)
+- 🔍 Detects missing dependencies and placeholder tokens
+
+### Enterprise & Corporate
+- 🏢 Corporate SSL certificate auto-injection (GlobalProtect, Zscaler, custom proxies)
+- 🌐 Official MCP registry integration (100+ community servers)
+- 📊 Multi-registry support (builtin, official, Smithery, custom)
+- 🔐 Secure credential handling
+
+### Project & Team Collaboration
 - 📁 Project-specific configurations (.mcp.json)
-- 🐍 Python/uvx runtime support (faster than npx)
-- 🌐 Official MCP registry integration (100+ servers)
+- 🎯 Interactive setup wizard (analyze, recommend, migrate patterns)
+- 📂 Project scanning (find all projects, analyze MCP usage)
+- ⚡ Bulk operations (apply defaults to multiple projects)
+- 👥 User configuration (project locations, type defaults)
+- 🔄 Team-friendly (commit .mcp.json to repos)
 
 ## 💻 Installation
 
@@ -178,8 +224,39 @@ mcp-manager search database
 # Get detailed info
 mcp-manager info postgres
 
-# Install it
-mcp-manager install postgres
+# Install single server
+mcp-manager install --server postgres
+
+# Install multiple servers
+mcp-manager install --server github --server brave-search --server playwright-mcp
+```
+
+### Project Management Workflow
+```bash
+# 1. Configure your project locations
+mcp-manager user-config add-location ~/github/myorg
+mcp-manager user-config add-location ~/projects
+
+# 2. Set defaults for project types
+mcp-manager user-config set-defaults nuxt "playwright-mcp,github,brave-search"
+
+# 3. Scan your projects
+mcp-manager scan
+
+# 4. See what would be configured
+mcp-manager apply-defaults --project-type nuxt --dry-run
+
+# 5. Apply to all projects
+mcp-manager apply-defaults --project-type nuxt --execute
+```
+
+### Interactive Setup
+```bash
+# Run setup wizard to optimize your MCP configuration
+mcp-manager setup
+
+# Analyze a specific project
+mcp-manager setup --project-dir ~/github/myorg/my-project
 ```
 
 ## 🏢 Corporate Environment Support
